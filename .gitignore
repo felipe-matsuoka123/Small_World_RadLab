@@ -1,0 +1,18 @@
+# Secrets (NEVER commit your Hugging Face token)
+.env
+.env.*
+!.env.example
+
+# Local medical datasets & benchmark outputs (Bring Your Own Data — never push restricted images)
+data/er_cohort/
+data/benchmarks/
+data/cxr_pool/
+
+# Python / OS artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.DS_Store
+*.log

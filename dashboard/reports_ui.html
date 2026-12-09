@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>OpenRad ER — Validation Tool</title>
+<style>
+  :root {
+    --bg: #070b14;
+    --surface: #0e1525;
+    --card: #141e33;
+    --border: #1e2c46;
+    --text: #f8fafc;
+    --muted: #8b9bb4;
+    --cyan: #38bdf8;
+    --purple: #c084fc;
+    --rp1: #34d399;
+    --rp2: #fbbf24;
+    --rp3: #f87171;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text);
+    height: 100vh; display: flex; flex-direction: column; overflow: hidden;
+  }
+
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 13px 24px; background: var(--surface); border-bottom: 1px solid var(--border); gap: 16px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--rp1); box-shadow: 0 0 10px var(--rp1); }
+  .brand h1 { font-size: 16px; font-weight: 700; letter-spacing: -0.2px; }
+
+  .nav {
+    display: flex; gap: 4px; background: var(--bg);
+    padding: 4px; border-radius: 10px; border: 1px solid var(--border);
+  }
+  .nav a {
+    padding: 6px 16px; border-radius: 7px; font-size: 13px; font-weight: 600;
+    color: var(--muted); text-decoration: none;
+  }
+  .nav a:hover { color: var(--text); }
+  .nav a.active { background: var(--card); color: #fff; }
+
+  .score-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .stat {
+    font-size: 12px; color: var(--muted); background: var(--card);
+    border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px;
+  }
+  .stat b { color: var(--text); margin-left: 4px; }
+
+  .btn {
+    border-radius: 8px; padding: 7px 13px; font-size: 12.5px; font-weight: 600;
+    cursor: pointer; border: 1px solid var(--border); background: var(--card);
+    color: var(--text); text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+    transition: border-color .15s, background .15s;
+  }
+  .btn:hover { border-color: var(--cyan); }
+  .btn-active { background: rgba(192,132,252,.2); border-color: #c084fc; color: #f3e8ff; }
+  .btn:disabled { opacity: .45; cursor: wait; }
+
+  .layout { display: grid; grid-template-columns: 270px 1fr; flex: 1; min-height: 0; }
+  .sidebar { background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; min-height: 0; }
+  .sidebar-head {
+    padding: 12px 14px; border-bottom: 1px solid var(--border);
+    font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; color: var(--muted);
+    display: flex; justify-content: space-between;
+  }
+
+  .list { overflow-y: auto; flex: 1; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .item {
+    background: var(--card); border: 1px solid var(--border); border-left: 3px solid var(--border);
+    border-radius: 10px; padding: 11px 12px; cursor: pointer; transition: border-color .15s;
+  }
+  .item:hover { border-color: var(--cyan); }
+  .item.selected { border-color: var(--cyan); background: #1a2742; }
+  .item.rp-1 { border-left-color: var(--rp1); }
+  .item.rp-2 { border-left-color: var(--rp2); }
+  .item.rp-3 { border-left-color: var(--rp3); }
+  .item-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .item-name { font-size: 13px; font-weight: 700; }
+  .item-sub { font-size: 11.5px; color: var(--muted); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .pill { font-size: 10.5px; padding: 2px 8px; border-radius: 999px; font-weight: 700; }
+  .pill-1 { background: rgba(52,211,153,.16); color: #6ee7b7; }
+  .pill-2 { background: rgba(251,191,36,.16); color: #fde68a; }
+  .pill-3 { background: rgba(248,113,113,.18); color: #fca5a5; }
+  .pill-prior { background: rgba(192,132,252,.16); color: #e9d5ff; }
+
+  .main { overflow-y: auto; padding: 18px 22px; display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+  .empty { color: var(--muted); margin: auto; text-align: center; font-size: 14px; line-height: 1.7; }
+
+  .head-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .head-row h2 { font-size: 19px; font-weight: 700; }
+  .sub-meta { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  .head-actions { display: flex; align-items: center; gap: 8px; }
+
+  .rp-box {
+    border-radius: 12px; padding: 12px 15px; border: 1px solid var(--border);
+    display: flex; flex-direction: column; gap: 7px;
+  }
+  .rp-box.rp-1 { background: rgba(52,211,153,.07); border-color: rgba(52,211,153,.35); }
+  .rp-box.rp-2 { background: rgba(251,191,36,.07); border-color: rgba(251,191,36,.35); }
+  .rp-box.rp-3 { background: rgba(248,113,113,.08); border-color: rgba(248,113,113,.4); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { font-size: 11px; padding: 2px 8px; border-radius: 6px; font-weight: 600; }
+  .chip-ok { background: rgba(52,211,153,.14); color: #6ee7b7; }
+  .chip-miss { background: rgba(248,113,113,.16); color: #fca5a5; }
+  .chip-over { background: rgba(251,191,36,.16); color: #fde68a; }
+
+  .workspace-grid {
+    display: grid;
+    grid-template-columns: minmax(460px, 1.45fr) minmax(340px, 1fr);
+    gap: 16px;
+    flex: 1;
+    min-height: 480px;
+  }
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 12px; display: flex; flex-direction: column; min-height: 0;
+  }
+  .viewer-bar {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    margin-bottom: 8px; flex-wrap: wrap;
+  }
+  .viewer-tag {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11px; color: var(--cyan);
+    background: rgba(56,189,248,.12); border: 1px solid rgba(56,189,248,.28);
+    padding: 2px 9px; border-radius: 999px;
+  }
+  .viewer-hint { font-size: 11.5px; color: var(--muted); }
+  .ohif-frame {
+    width: 100%;
+    flex: 1;
+    min-height: 440px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: #000;
+  }
+
+  .reports-col {
+    display: flex; flex-direction: column; gap: 12px; overflow-y: auto; padding-right: 2px;
+  }
+  .sec-lbl { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); margin-bottom: 6px; }
+  .text-box {
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px; font-size: 13px; line-height: 1.55; white-space: pre-wrap;
+  }
+  .prior-box {
+    background: rgba(192,132,252,.07); border: 1px solid rgba(192,132,252,.35);
+    border-radius: 10px; padding: 11px 13px; font-size: 12.5px; line-height: 1.5;
+  }
+  .toast {
+    position: fixed; bottom: 18px; right: 18px; background: #0284c7; color: #fff;
+    padding: 10px 16px; border-radius: 8px; font-weight: 600; font-size: 13px;
+    display: none; z-index: 100;
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="brand-dot"></div>
+    <h1>OpenRad ER</h1>
+  </div>
+
+  <nav class="nav">
+    <a href="/">Pipeline</a>
+    <a class="active" href="/reports">Validation Tool</a>
+  </nav>
+
+  <div class="score-bar">
+    <div class="stat">RADPEER 1 <b id="k-1" style="color:#6ee7b7;">0</b></div>
+    <div class="stat">RADPEER 2 <b id="k-2" style="color:#fde68a;">0</b></div>
+    <div class="stat">RADPEER 3 <b id="k-3" style="color:#fca5a5;">0</b></div>
+    <div class="stat">Agreement <b id="k-pct" style="color:#38bdf8;">—</b></div>
+    <button class="btn" id="btn-reset" onclick="resetLab()" title="Clear experiment studies from PACS, OHIF, and Validation Tool">Reset</button>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-head">
+      <span>Evaluated Exams</span>
+      <span id="c-eval">0</span>
+    </div>
+    <div class="list" id="study-list"></div>
+  </aside>
+
+  <main class="main" id="detail">
+    <div class="empty">
+      No evaluated reports yet.<br/>
+      Go to <a href="/" style="color:#38bdf8;">Pipeline</a> and click <b>Run</b> — report generation and RADPEER grading run automatically.
+    </div>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const urlId = Number(new URLSearchParams(window.location.search).get("id")) || null;
+let allStudies = [];
+let publicOrthanc = "http://localhost:8042";
+let selectedId = urlId;
+let comparePrior = false;
+let lastRenderedKey = null;
+
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c => (
+    {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]
+  ));
+}
+
+function cleanRadpeerLabel(lbl) {
+  return String(lbl || "").replace(/^\s*[123]\s*[—–-]\s*/, "");
+}
+
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.style.display = "block";
+  setTimeout(() => { el.style.display = "none"; }, 2800);
+}
+
+function evaluatedList() {
+  return allStudies.filter(s => s.report_status === "VALIDATED" || s.report_status === "FINALIZED");
+}
+
+function selectStudy(id) {
+  if (selectedId !== id) {
+    selectedId = id;
+    comparePrior = false;
+    lastRenderedKey = null;
+  }
+  renderList();
+  renderDetail();
+}
+
+function toggleComparePrior() {
+  comparePrior = !comparePrior;
+  lastRenderedKey = null;
+  renderDetail();
+}
+
+async function resetLab() {
+  const btn = document.getElementById("btn-reset");
+  btn.disabled = true;
+  toast("Clearing PACS, OHIF, and Validation Tool...");
+  try {
+    const res = await fetch("/api/reset", { method: "POST" });
+    const data = await res.json();
+    selectedId = null;
+    comparePrior = false;
+    lastRenderedKey = null;
+    toast(`Cleared ${data.deleted_pacs_studies} study(ies) from PACS & OHIF`);
+    await refresh();
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function buildOhifUrl(s) {
+  const uids = [s.study_instance_uid];
+  if (comparePrior && s.prior_study_instance_uid) {
+    uids.push(s.prior_study_instance_uid);
+  }
+  return `${publicOrthanc}/ohif/viewer?StudyInstanceUIDs=${uids.map(encodeURIComponent).join(",")}`;
+}
+
+function renderList() {
+  const el = document.getElementById("study-list");
+  const rows = evaluatedList();
+  if (!rows.length) {
+    el.innerHTML = '<div style="color:var(--muted);padding:24px;text-align:center;font-size:13px;">No evaluated exams yet.</div>';
+    return;
+  }
+  el.innerHTML = rows.map(s => {
+    const sel = s.id === selectedId ? "selected" : "";
+    const rp = s.radpeer_score || 1;
+    const prior = s.prior_accession ? '<span class="pill pill-prior">Prior</span>' : '';
+    return `
+      <div class="item rp-${rp} ${sel}" onclick="selectStudy(${s.id})">
+        <div class="item-top">
+          <span class="item-name">${esc((s.patient_name || s.patient_id).replace("^", ", "))}</span>
+          <div style="display:flex;gap:4px;">${prior}<span class="pill pill-${rp}">RP ${rp}</span></div>
+        </div>
+        <div class="item-sub">${esc(s.indication || s.study_description || "Chest X-Ray")}</div>
+      </div>
+    `;
+  }).join("");
+}
+
+function renderDetail() {
+  const el = document.getElementById("detail");
+  const s = evaluatedList().find(x => x.id === selectedId);
+  if (!s) {
+    if (lastRenderedKey !== "__empty__") {
+      lastRenderedKey = "__empty__";
+      el.innerHTML = '<div class="empty">No evaluated reports yet.<br/>Go to <a href="/" style="color:#38bdf8;">Pipeline</a> and click <b>Run</b> to watch report generation and RADPEER evaluation run automatically.</div>';
+    }
+    return;
+  }
+
+  const renderKey = `${s.id}|${s.study_instance_uid}|${comparePrior ? 1 : 0}|${s.radpeer_score || ""}`;
+  if (renderKey === lastRenderedKey) return;
+  lastRenderedKey = renderKey;
+
+  const hasPriorUid = Boolean(s.prior_study_instance_uid);
+  const ohifUrl = buildOhifUrl(s);
+  const ag = (s.radpeer_agreements || []).map(x => `<span class="chip chip-ok">✓ ${esc(x)}</span>`).join("");
+  const mi = (s.radpeer_missed || []).map(x => `<span class="chip chip-miss">Missed: ${esc(x)}</span>`).join("");
+  const ov = (s.radpeer_overcalled || []).map(x => `<span class="chip chip-over">Overcalled: ${esc(x)}</span>`).join("");
+  const detCount = (s.detections || []).length;
+
+  const priorHtml = s.prior_accession ? `
+    <div class="prior-box">
+      <div class="sec-lbl" style="color:#e9d5ff;">Prior Report (${esc(s.prior_study_date || "Previous Exam")})</div>
+      <div>${esc(s.prior_impression || s.prior_findings || "")}</div>
+    </div>
+  ` : "";
+
+  el.innerHTML = `
+    <div class="head-row">
+      <h2>${esc((s.patient_name || s.patient_id).replace("^", ", "))}</h2>
+      <div class="head-actions">
+        ${hasPriorUid ? `
+          <button class="btn ${comparePrior ? 'btn-active' : ''}" onclick="toggleComparePrior()">
+            ${comparePrior ? '✓ Comparing Prior in OHIF' : 'Compare Prior in OHIF'}
+          </button>
+        ` : ""}
+        <a class="btn" href="${ohifUrl}" target="_blank">Pop Out OHIF ↗</a>
+      </div>
+    </div>
+
+    <div class="rp-box rp-${s.radpeer_score || 1}">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <span class="pill pill-${s.radpeer_score || 1}" style="font-size:12px;padding:3px 10px;">RADPEER ${s.radpeer_score || "?"}</span>
+        <b style="font-size:13.5px;">${esc(cleanRadpeerLabel(s.radpeer_label))}</b>
+      </div>
+      ${(ag || mi || ov) ? `<div class="chips">${ag}${mi}${ov}</div>` : ""}
+    </div>
+
+    <div class="workspace-grid">
+      <div class="card">
+        <div class="viewer-bar">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span class="viewer-tag">OHIF v3 · DICOMweb :8042</span>
+            ${comparePrior && hasPriorUid ? '<span class="pill pill-prior">Current + Prior</span>' : ''}
+          </div>
+          <span class="viewer-hint">16-bit DICOM · ${detCount} AI overlay box${detCount === 1 ? "" : "es"} in Series 900</span>
+        </div>
+        <iframe
+          class="ohif-frame"
+          id="ohif-frame"
+          src="${ohifUrl}"
+          title="OHIF v3 Diagnostic DICOM Viewer"
+          allow="fullscreen"
+        ></iframe>
+      </div>
+
+      <div class="card">
+        <div class="reports-col">
+          <div>
+            <div class="sec-lbl" style="color:#6ee7b7;">Human Radiologist Report</div>
+            <div class="text-box">${esc(s.final_findings || "")}\n\n<b>Impression:</b>\n${esc(s.final_impression || "")}</div>
+          </div>
+          <div>
+            <div class="sec-lbl" style="color:#38bdf8;">MedGemma Shadow Report</div>
+            <div class="text-box">${esc(s.findings || "")}\n\n<b>Impression:</b>\n${esc(s.impression || "")}</div>
+          </div>
+          ${priorHtml}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+async function refresh() {
+  try {
+    const res = await fetch("/api/studies");
+    const data = await res.json();
+    publicOrthanc = data.public_orthanc_url || publicOrthanc;
+    allStudies = data.studies || [];
+    const k = data.kpis || {};
+    const rows = evaluatedList();
+
+    document.getElementById("k-1").textContent = k.radpeer_1 ?? 0;
+    document.getElementById("k-2").textContent = k.radpeer_2 ?? 0;
+    document.getElementById("k-3").textContent = k.radpeer_3 ?? 0;
+    document.getElementById("k-pct").textContent = k.concur_pct != null ? `${k.concur_pct}%` : "—";
+    document.getElementById("c-eval").textContent = rows.length;
+
+    if ((selectedId === null || !rows.some(x => x.id === selectedId)) && rows.length > 0) {
+      selectedId = rows[0].id;
+    }
+    renderList();
+    renderDetail();
+  } catch (e) { console.error(e); }
+}
+
+refresh();
+setInterval(refresh, 4000);
+</script>
+</body>
+</html>

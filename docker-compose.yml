@@ -1,0 +1,149 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: openrad-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: openrad
+      POSTGRES_PASSWORD: openrad_local_dev
+      POSTGRES_DB: postgres
+    ports:
+      - "5433:5432" # Exposed on 5433 on host to avoid colliding with any local Postgres
+    volumes:
+      - ./postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U openrad -d openrad_audit"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - pacs-net
+
+  orthanc:
+    image: orthancteam/orthanc:latest
+    container_name: openrad-pacs
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "4242:4242" # DICOM DIMSE (C-STORE / C-ECHO / C-FIND)
+      - "8042:8042" # Orthanc Explorer 2 (/ui/app/), DICOMweb (/dicom-web/), OHIF (/ohif/)
+    environment:
+      DICOM_WEB_PLUGIN_ENABLED: "true"
+      OHIF_PLUGIN_ENABLED: "true"
+      ORTHANC_EXPLORER_2_ENABLED: "true"
+      POSTGRESQL_PLUGIN_ENABLED: "true"
+      PYTHON_PLUGIN_ENABLED: "true"
+      AIRFLOW_API_URL: http://airflow:8080/api/v1
+      AIRFLOW_API_USER: admin
+      AIRFLOW_API_PASS: admin
+      AIRFLOW_DAG_ID: er_cxr_triage
+    volumes:
+      - ./pacs/orthanc.json:/etc/orthanc/orthanc.json:ro
+      - ./pacs/on_stable_study.py:/etc/orthanc/on_stable_study.py:ro
+      - orthanc-db:/var/lib/orthanc/db
+    networks:
+      - pacs-net
+
+  inference:
+    build:
+      context: ./inference
+    container_name: openrad-inference
+    restart: unless-stopped
+    ports:
+      - "8000:8000" # FastAPI inference endpoint (/health, /analyze_cxr)
+    environment:
+      INFERENCE_MODE: mock
+      MODEL_VERSION: mock-shadow-report-v1
+    networks:
+      - pacs-net
+
+  dashboard:
+    build:
+      context: ./dashboard
+    container_name: openrad-dashboard
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      orthanc:
+        condition: service_started
+    ports:
+      - "8500:8500" # OpenRad RIS & AI Copilot Platform
+    environment:
+      AUDIT_DB_DSN: dbname=openrad_audit user=openrad password=openrad_local_dev host=postgres port=5432
+      ORTHANC_URL: http://orthanc:8042
+      INFERENCE_URL: http://inference:8000
+      PACS_HOST: orthanc
+      PACS_PORT: 4242
+      PACS_AET: ORTHANC_PACS
+      PUBLIC_ORTHANC_URL: http://localhost:8042
+      ER_COHORT_DIR: /data/er_cohort
+    volumes:
+      - ./data/er_cohort:/data/er_cohort:ro
+    networks:
+      - pacs-net
+
+  airflow:
+    build:
+      context: ./airflow
+    container_name: openrad-airflow
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      inference:
+        condition: service_started
+    ports:
+      - "8081:8080" # Apache Airflow Web UI (admin / admin)
+    environment:
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://openrad:openrad_local_dev@postgres:5432/airflow
+      AIRFLOW__CORE__FERNET_KEY: ""
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "false"
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__API__AUTH_BACKENDS: airflow.api.auth.backend.basic_auth
+      AIRFLOW__WEBSERVER__SECRET_KEY: openrad_local_dev_secret
+      ORTHANC_URL: http://orthanc:8042
+      INFERENCE_URL: http://inference:8000
+      ER_COHORT_DIR: /data/er_cohort
+      AUDIT_DB_DSN: dbname=openrad_audit user=openrad password=openrad_local_dev host=postgres port=5432
+    volumes:
+      - ./airflow/dags:/opt/airflow/dags:ro
+      - ./data/er_cohort:/data/er_cohort:ro
+    networks:
+      - pacs-net
+
+  modality-sim:
+    build:
+      context: ./modality_sim
+    container_name: openrad-xray-sim
+    depends_on:
+      postgres:
+        condition: service_healthy
+      orthanc:
+        condition: service_started
+    environment:
+      PACS_HOST: orthanc
+      PACS_PORT: 4242
+      PACS_AET: ORTHANC_PACS
+      ORTHANC_URL: http://orthanc:8042
+      AUDIT_DB_DSN: dbname=openrad_audit user=openrad password=openrad_local_dev host=postgres port=5432
+      MODALITY_AET: XRAY_ROOM_01
+      ER_COHORT_DIR: /data/er_cohort
+    volumes:
+      - ./data/er_cohort:/data/er_cohort:ro
+    networks:
+      - pacs-net
+    stop_grace_period: 1s
+    entrypoint: ["tail", "-f", "/dev/null"]
+
+volumes:
+  orthanc-db:
+  postgres-data:
+
+networks:
+  pacs-net:
+    driver: bridge

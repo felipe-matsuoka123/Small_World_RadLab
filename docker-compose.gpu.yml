@@ -1,0 +1,35 @@
+# GPU overlay: swaps the mock inference container for real
+# google/medgemma-2-E4B-it (4-bit NF4) running on the local RTX 4060 (8 GB VRAM).
+#
+# Usage after rebooting & setting HF_TOKEN in .env:
+#   ./start_medgemma.sh
+# or:
+#   docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --build
+
+services:
+  inference:
+    build:
+      context: ./inference
+      dockerfile: Dockerfile.gpu
+    image: openrad-pacs-lab-inference-gpu:latest
+    environment:
+      INFERENCE_MODE: medgemma
+      MEDGEMMA_MODEL_ID: ${MEDGEMMA_MODEL_ID:-google/medgemma-2-E4B-it}
+      MODEL_VERSION: ${MEDGEMMA_MODEL_ID:-google/medgemma-2-E4B-it}-4bit
+      MEDGEMMA_MAX_NEW_TOKENS: ${MEDGEMMA_MAX_NEW_TOKENS:-1024}
+      MEDGEMMA_GRADER_MAX_TOKENS: ${MEDGEMMA_GRADER_MAX_TOKENS:-768}
+      MEDGEMMA_IMAGE_MAX_DIM: ${MEDGEMMA_IMAGE_MAX_DIM:-896}
+      PRELOAD_MODEL: "true"
+      HF_TOKEN: ${HF_TOKEN:-}
+    volumes:
+      - hf-cache:/cache/huggingface
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+volumes:
+  hf-cache:

@@ -1,0 +1,46 @@
+{
+  "Name": "OpenRad Overnight ER PACS",
+  "DicomAet": "ORTHANC_PACS",
+  "DicomPort": 4242,
+  "DicomCheckCalledAet": false,
+  "HttpPort": 8042,
+  "RemoteAccessAllowed": true,
+  "AuthenticationEnabled": false,
+  "StableAge": 5,
+  "StorageDirectory": "/var/lib/orthanc/db",
+  "PostgreSQL": {
+    "EnableIndex": true,
+    "EnableStorage": false,
+    "Host": "postgres",
+    "Port": 5432,
+    "Database": "orthanc",
+    "Username": "openrad",
+    "Password": "openrad_local_dev",
+    "EnableSsl": false
+  },
+  "DicomModalities": {
+    "xray-room-01": [
+      "XRAY_ROOM_01",
+      "modality-sim",
+      11112
+    ]
+  },
+  "DicomWeb": {
+    "Enable": true,
+    "Root": "/dicom-web/",
+    "EnableWado": true,
+    "WadoRoot": "/wado",
+    "Ssl": false
+  },
+  "OHIF": {
+    "DataSource": "dicom-web"
+  },
+  "OrthancExplorer2": {
+    "Enable": true,
+    "IsDefaultOrthancUI": true,
+    "UiOptions": {
+      "EnableOpenInOhifViewer3": true
+    }
+  },
+  "PythonScript": "/etc/orthanc/on_stable_study.py"
+}

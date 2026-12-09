@@ -1,0 +1,1311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>OpenRad ER — Live Pipeline</title>
+<style>
+  :root {
+    --bg: #070b14;
+    --surface: #0e1525;
+    --card: #141e33;
+    --border: #1e2c46;
+    --text: #f8fafc;
+    --muted: #8b9bb4;
+    --cyan: #38bdf8;
+    --purple: #c084fc;
+    --amber: #fbbf24;
+    --green: #34d399;
+    --red: #f87171;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* Minimalist Top Bar */
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 13px 24px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    gap: 16px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-dot {
+    width: 8px; height: 8px; border-radius: 50%; background: var(--green);
+    box-shadow: 0 0 10px var(--green);
+  }
+  .brand h1 { font-size: 16px; font-weight: 700; letter-spacing: -0.2px; }
+  .brand-net {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11px; color: var(--muted);
+    background: rgba(148,163,184,.08);
+    border: 1px solid var(--border);
+    padding: 2px 8px; border-radius: 999px;
+  }
+
+  .nav {
+    display: flex; gap: 4px; background: var(--bg);
+    padding: 4px; border-radius: 10px; border: 1px solid var(--border);
+  }
+  .nav a {
+    padding: 6px 16px; border-radius: 7px; font-size: 13px; font-weight: 600;
+    color: var(--muted); text-decoration: none; transition: all .15s;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .nav a:hover { color: var(--text); }
+  .nav a.active { background: var(--card); color: #fff; }
+  .nav-badge {
+    font-size: 11px; padding: 1px 6px; border-radius: 999px;
+    background: rgba(56,189,248,.18); color: var(--cyan);
+  }
+
+  /* Run + Slider Controls */
+  .actions { display: flex; gap: 10px; align-items: center; }
+  .run-group {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 5px 6px 5px 14px;
+  }
+  .slider-wrap {
+    display: flex; align-items: center; gap: 10px;
+  }
+  .slider-wrap input[type="range"] {
+    width: 112px;
+    accent-color: var(--cyan);
+    cursor: pointer;
+  }
+  .slider-val {
+    font-size: 12.5px; font-weight: 700; color: var(--text);
+    min-width: 64px; text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .btn {
+    border-radius: 8px; padding: 7px 15px; font-size: 13px; font-weight: 600;
+    cursor: pointer; border: 1px solid var(--border); background: var(--card);
+    color: var(--text); transition: all .15s;
+  }
+  .btn:hover { border-color: var(--cyan); }
+  .btn-primary { background: #0284c7; border-color: #38bdf8; color: #fff; padding: 7px 18px; }
+  .btn-primary:hover { background: #0369a1; }
+  .btn:disabled { opacity: .45; cursor: wait; }
+
+  /* Full-Screen Animated Canvas */
+  .stage {
+    position: relative;
+    flex: 1;
+    background:
+      radial-gradient(circle at 52% 46%, rgba(56,189,248,.055), transparent 55%),
+      radial-gradient(rgba(148,163,184,.1) 1px, transparent 1px);
+    background-size: 100% 100%, 28px 28px;
+    overflow: hidden;
+  }
+
+  /* Apache Airflow Orchestration Frame */
+  .airflow-box {
+    position: absolute;
+    left: 32.2%;
+    top: 36.5%;
+    width: 47.4%;
+    height: 45%;
+    border-radius: 18px;
+    border: 1.5px dashed rgba(56, 189, 248, 0.36);
+    background: linear-gradient(180deg, rgba(14, 21, 37, 0.56) 0%, rgba(14, 21, 37, 0.28) 100%);
+    box-shadow: inset 0 0 36px rgba(56, 189, 248, 0.04);
+    z-index: 2;
+    pointer-events: none;
+    transition: border-color .3s, box-shadow .3s;
+  }
+  .airflow-box.running {
+    border-color: rgba(56, 189, 248, 0.72);
+    box-shadow: inset 0 0 42px rgba(56, 189, 248, 0.09), 0 0 28px rgba(56, 189, 248, 0.08);
+  }
+  .airflow-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 15px 0 15px;
+  }
+  .airflow-brand {
+    display: inline-flex; align-items: center; gap: 8px;
+  }
+  .airflow-logo { width: 22px; height: 22px; flex-shrink: 0; }
+  .airflow-title {
+    font-size: 12.5px; font-weight: 700; color: #e2e8f0; letter-spacing: -0.1px;
+  }
+  .airflow-dag {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 10.5px; color: var(--cyan);
+    background: rgba(56,189,248,.12);
+    border: 1px solid rgba(56,189,248,.28);
+    padding: 2px 8px; border-radius: 999px;
+  }
+  .airflow-port {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 10.5px; color: var(--muted);
+    background: rgba(7, 11, 20, 0.78);
+    border: 1px solid var(--border);
+    padding: 2px 9px; border-radius: 999px;
+  }
+  .airflow-actions {
+    display: inline-flex; align-items: center; gap: 7px;
+    pointer-events: auto;
+  }
+  .airflow-link {
+    font-size: 11px; font-weight: 600; color: var(--cyan);
+    background: rgba(56,189,248,.12);
+    border: 1px solid rgba(56,189,248,.35);
+    padding: 2px 9px; border-radius: 999px;
+    text-decoration: none; cursor: pointer;
+    transition: background .15s, border-color .15s, color .15s;
+  }
+  .airflow-link:hover {
+    background: rgba(56,189,248,.24);
+    border-color: var(--cyan);
+    color: #fff;
+  }
+
+  #wires {
+    position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3;
+  }
+  .wire-bg { fill: none; stroke: #1a2740; stroke-width: 2.2; }
+  .wire-flow {
+    fill: none; stroke: var(--cyan); stroke-width: 2.6;
+    stroke-dasharray: 6 12; stroke-linecap: round;
+    opacity: 0.18; transition: opacity .35s;
+    animation: dashFlow 1.15s linear infinite;
+  }
+  .wire-flow.active { opacity: 0.96; filter: drop-shadow(0 0 6px rgba(56,189,248,.65)); }
+  .wire-flow.gpu { stroke: var(--amber); }
+  .wire-flow.gpu.active { filter: drop-shadow(0 0 6px rgba(251,191,36,.7)); }
+  .wire-flow.done { stroke: var(--green); }
+  .wire-flow.done.active { filter: drop-shadow(0 0 7px rgba(52,211,153,.75)); }
+  .wire-flow.judge { stroke: var(--purple); }
+  .wire-flow.judge.active { filter: drop-shadow(0 0 7px rgba(192,132,252,.78)); }
+  @keyframes dashFlow { to { stroke-dashoffset: -36; } }
+
+  /* Clean Edge Pill Labels */
+  .edge-pill {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    background: rgba(7, 11, 20, 0.92);
+    border: 1px solid var(--border);
+    padding: 4px 11px;
+    border-radius: 999px;
+    pointer-events: none;
+    z-index: 4;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all .25s;
+  }
+  .edge-pill.rad-active {
+    color: #6ee7b7;
+    border-color: rgba(52,211,153,.65);
+    background: rgba(16, 185, 129, 0.16);
+    box-shadow: 0 0 16px rgba(52,211,153,.22);
+  }
+  .edge-pill.return-hi {
+    color: #6ee7b7;
+    border-color: rgba(52,211,153,.55);
+    background: rgba(16, 185, 129, 0.14);
+  }
+  .live-dot {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--green);
+    display: none;
+    animation: radBlink 1s ease-in-out infinite;
+  }
+  .edge-pill.rad-active .live-dot { display: inline-block; }
+  @keyframes radBlink { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: .35; transform: scale(.8); } }
+
+  /* Minimalist Component Cards */
+  .nodes { position: absolute; inset: 0; pointer-events: none; }
+  .node {
+    pointer-events: auto;
+    position: absolute;
+    transform: translate(-50%, -50%);
+    width: 142px;
+    background: rgba(14, 21, 37, 0.95);
+    border: 1px solid var(--border);
+    border-radius: 15px;
+    padding: 15px 10px 12px 10px;
+    text-align: center;
+    backdrop-filter: blur(8px);
+    transition: border-color .25s, box-shadow .25s;
+    z-index: 5;
+  }
+  .node.room {
+    width: 130px;
+    padding: 13px 8px 10px 8px;
+    cursor: default;
+    user-select: none;
+  }
+  .node.clickable { cursor: pointer; }
+  .node.clickable:hover { border-color: #334b73; }
+  .node.active {
+    border-color: var(--cyan);
+    box-shadow: 0 0 26px rgba(56,189,248,.22);
+  }
+  .node.busy {
+    border-color: var(--amber);
+    box-shadow: 0 0 28px rgba(251,191,36,.24);
+  }
+  .node.done {
+    border-color: var(--green);
+    box-shadow: 0 0 24px rgba(52,211,153,.22);
+  }
+  .node.judge-hi {
+    border-color: var(--purple);
+    box-shadow: 0 0 28px rgba(192,132,252,.28);
+  }
+  .node.pulse-complete::after {
+    content: "";
+    position: absolute;
+    inset: -3px;
+    border-radius: 17px;
+    border: 2px solid var(--green);
+    opacity: 0;
+    pointer-events: none;
+    animation: completeRing 0.9s ease-out;
+  }
+  @keyframes completeRing {
+    0% { transform: scale(0.98); opacity: 0.9; }
+    100% { transform: scale(1.16); opacity: 0; }
+  }
+
+  /* Floating Networking / AE Title / Port Tag on Top of Each Card */
+  .net-tag {
+    position: absolute;
+    top: -11px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.15px;
+    color: #93c5fd;
+    background: #0b1324;
+    border: 1px solid #263859;
+    border-radius: 999px;
+    padding: 2px 8px;
+    white-space: nowrap;
+    box-shadow: 0 3px 10px rgba(0,0,0,.45);
+  }
+  .net-tag.amber { color: #fde68a; border-color: rgba(251,191,36,.45); }
+  .net-tag.green { color: #6ee7b7; border-color: rgba(52,211,153,.4); }
+  .net-tag.purple { color: #e9d5ff; border-color: rgba(192,132,252,.42); }
+
+  .icon { width: 38px; height: 38px; margin: 2px auto 6px; display: block; }
+  .node.room .icon { width: 32px; height: 32px; margin-bottom: 4px; }
+  .title { font-size: 12.8px; font-weight: 700; color: #fff; line-height: 1.2; }
+  .sub-task {
+    margin-top: 2px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 9.5px;
+    color: #64748b;
+  }
+  .state {
+    margin-top: 6px; display: inline-block; font-size: 10.5px; font-weight: 600;
+    color: var(--muted); padding: 2px 9px; border-radius: 999px;
+    background: rgba(148,163,184,.08);
+  }
+  .state.cyan { color: #7dd3fc; background: rgba(56,189,248,.14); }
+  .state.amber { color: #fde68a; background: rgba(251,191,36,.16); }
+  .state.green { color: #6ee7b7; background: rgba(52,211,153,.14); }
+  .state.purple { color: #e9d5ff; background: rgba(192,132,252,.18); }
+
+  /* GPU Fan Spin */
+  .fan { transform-origin: center; }
+  .spinning .fan { animation: spin 0.7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Queue Indicator */
+  .queue-pill {
+    position: absolute;
+    transform: translate(-50%, -100%);
+    background: rgba(20, 30, 51, 0.95);
+    border: 1px dashed rgba(251,191,36,.6);
+    color: #fde68a;
+    border-radius: 999px;
+    padding: 3px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    opacity: 0;
+    transition: opacity .25s;
+    pointer-events: none;
+    z-index: 8;
+    white-space: nowrap;
+  }
+  .queue-pill.visible { opacity: 1; }
+
+  /* Traveling Real Chest X-Ray Film Cards */
+  .packets { position: absolute; inset: 0; pointer-events: none; z-index: 15; }
+  .pkt {
+    position: absolute;
+    width: 60px;
+    background: #090e1a;
+    border: 2px solid var(--cyan);
+    border-radius: 9px;
+    padding: 3px;
+    box-shadow: 0 10px 24px rgba(0,0,0,.65), 0 0 16px rgba(56,189,248,.4);
+    transform: translate(-50%, -50%);
+    transition: left 0.85s cubic-bezier(.22,1,.36,1), top 0.85s cubic-bezier(.22,1,.36,1), border-color .3s, transform 0.55s ease, opacity 0.55s ease;
+    pointer-events: auto;
+    cursor: pointer;
+  }
+  .pkt.rp-1 { border-color: var(--green); box-shadow: 0 0 20px rgba(52,211,153,.55); }
+  .pkt.rp-2 { border-color: var(--amber); box-shadow: 0 0 20px rgba(251,191,36,.55); }
+  .pkt.rp-3 { border-color: var(--red); box-shadow: 0 0 20px rgba(248,113,113,.6); }
+  .pkt.absorbed {
+    transform: translate(-50%, -50%) scale(0.45);
+    opacity: 0;
+    pointer-events: none;
+  }
+  .pkt img {
+    width: 100%; height: 48px; object-fit: cover; border-radius: 5px; display: block; background: #000;
+  }
+  .pkt-name {
+    font-size: 8.5px; font-weight: 700; color: #e2e8f0; text-align: center;
+    margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .pkt-tag {
+    font-size: 8px; font-weight: 700; color: var(--cyan); text-align: center;
+  }
+
+  /* Minimalist Radiologist Reading Pulse Badge on Top Arrow */
+  .rad-runner {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    background: rgba(16, 185, 129, 0.2);
+    border: 1.5px solid var(--green);
+    color: #a7f3d0;
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 10.5px;
+    font-weight: 700;
+    box-shadow: 0 0 18px rgba(52,211,153,.35);
+    z-index: 16;
+    transition: left 1.2s ease-in-out, top 1.2s ease-in-out, opacity 0.4s ease;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+
+  /* Minimalist Completed Patients Corner Card (Lower Right) */
+  .completed-card {
+    position: absolute;
+    right: 20px;
+    bottom: 16px;
+    width: 215px;
+    max-height: 175px;
+    background: rgba(14, 21, 37, 0.92);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 12px;
+    backdrop-filter: blur(8px);
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .completed-head {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px;
+    color: var(--muted);
+  }
+  .completed-list {
+    display: flex; flex-direction: column; gap: 4px; overflow-y: auto;
+  }
+  .comp-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 5px 8px; border-radius: 7px; background: rgba(20, 30, 51, 0.75);
+    text-decoration: none; color: var(--text); font-size: 12px; font-weight: 600;
+    border: 1px solid transparent; transition: border-color .15s;
+  }
+  .comp-row:hover { border-color: var(--cyan); }
+  .rp-mini {
+    font-size: 10px; font-weight: 700; padding: 1px 7px; border-radius: 999px;
+  }
+  .rp-mini-1 { background: rgba(52,211,153,.18); color: #6ee7b7; }
+  .rp-mini-2 { background: rgba(251,191,36,.18); color: #fde68a; }
+  .rp-mini-3 { background: rgba(248,113,113,.2); color: #fca5a5; }
+
+  /* Minimalist Bottom Performance Chart Dock */
+  .perf-dock {
+    height: 118px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 10px 24px;
+    display: grid;
+    grid-template-columns: 360px 1fr;
+    gap: 20px;
+    align-items: center;
+    flex-shrink: 0;
+  }
+  .perf-kpis {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .kpi {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 7px 11px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .kpi-lbl {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .info-tip {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    font-size: 9.5px;
+    font-weight: 700;
+    font-style: normal;
+    color: var(--muted);
+    border: 1px solid #334b73;
+    background: rgba(14, 21, 37, 0.9);
+    cursor: help;
+    flex-shrink: 0;
+    transition: border-color .15s, color .15s;
+  }
+  .info-tip:hover {
+    border-color: var(--cyan);
+    color: var(--cyan);
+  }
+  .info-tip::after {
+    content: attr(data-tip);
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + 9px);
+    width: 220px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: #0b1324;
+    border: 1px solid #2b4166;
+    color: #e2e8f0;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.45;
+    white-space: normal;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.65);
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(4px);
+    transition: opacity .15s ease, transform .15s ease;
+    z-index: 40;
+  }
+  .info-tip:hover::after {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  .kpi-val {
+    font-size: 13.5px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+  }
+  .perf-chart-wrap {
+    height: 100%;
+    background: rgba(7, 11, 20, 0.55);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 14px 6px 14px;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .perf-chart-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .legend {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    font-weight: 600;
+    font-size: 10.5px;
+  }
+  .leg-item { display: inline-flex; align-items: center; gap: 5px; }
+  .leg-dot { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
+  .perf-bars {
+    flex: 1;
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    min-height: 0;
+    padding-top: 2px;
+  }
+  .perf-empty {
+    margin: auto;
+    font-size: 12px;
+    color: #64748b;
+  }
+  .bar-col {
+    flex: 1;
+    max-width: 78px;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    text-decoration: none;
+    gap: 3px;
+    cursor: pointer;
+  }
+  .bar-track {
+    width: 100%;
+    flex: 1;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 3px;
+    min-height: 36px;
+  }
+  .bar {
+    width: 14px;
+    border-radius: 3px 3px 0 0;
+    transition: height .35s ease;
+    min-height: 3px;
+  }
+  .bar-inf { background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%); }
+  .bar-tat { background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%); opacity: 0.85; }
+  .bar-val {
+    font-size: 9.5px;
+    font-weight: 700;
+    color: #cbd5e1;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+  .bar-lbl {
+    font-size: 9.5px;
+    color: var(--muted);
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    line-height: 1;
+  }
+  .bar-col:hover .bar-lbl { color: #fff; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="brand-dot"></div>
+    <h1>OpenRad ER</h1>
+    <span class="brand-net">pacs-net · :8500</span>
+  </div>
+
+  <nav class="nav">
+    <a class="active" href="/">Pipeline</a>
+    <a href="/reports">Validation Tool <span class="nav-badge" id="nav-count">0</span></a>
+  </nav>
+
+  <div class="actions">
+    <div class="run-group">
+      <div class="slider-wrap">
+        <input type="range" id="batch-slider" min="1" max="10" value="3" oninput="updateSliderLabel()" />
+        <span class="slider-val" id="batch-label">3 images</span>
+      </div>
+      <button class="btn btn-primary" id="btn-run" onclick="runBatch()">Run</button>
+    </div>
+    <button class="btn" id="btn-reset" onclick="resetLab()" title="Clear experiment studies from PACS, OHIF, and Validation Tool">Reset</button>
+  </div>
+</header>
+
+<main class="stage">
+  <!-- Apache Airflow Orchestration Box -->
+  <div class="airflow-box" id="airflow-box">
+    <div class="airflow-head">
+      <div class="airflow-brand">
+        <!-- Official Apache Airflow Pinwheel Logo -->
+        <svg class="airflow-logo" viewBox="0 0 64 64" fill="none" aria-label="Apache Airflow">
+          <path d="M32 32 L32 6 C44 6 52 14 48 25 L32 32 Z" fill="#00C7D4"/>
+          <path d="M32 32 L58 32 C58 44 50 52 39 48 L32 32 Z" fill="#017CEE"/>
+          <path d="M32 32 L32 58 C20 58 12 50 16 39 L32 32 Z" fill="#00AD46"/>
+          <path d="M32 32 L6 32 C6 20 14 12 25 16 L32 32 Z" fill="#E43921"/>
+          <circle cx="32" cy="32" r="4.5" fill="#0e1525"/>
+        </svg>
+        <span class="airflow-title">Apache Airflow</span>
+        <span class="airflow-dag">DAG: er_cxr_triage</span>
+      </div>
+      <div class="airflow-actions">
+        <span class="airflow-port">openrad-airflow · :8081 → :8080</span>
+        <a class="airflow-link" href="http://localhost:8081/dags/er_cxr_triage/grid" target="_blank" rel="noopener" title="Open Apache Airflow Dashboard (admin / admin)">Open Airflow ↗</a>
+      </div>
+    </div>
+  </div>
+
+  <svg id="wires" viewBox="0 0 1200 540" preserveAspectRatio="none">
+    <defs>
+      <marker id="arr-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="#38bdf8" />
+      </marker>
+      <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="#34d399" />
+      </marker>
+      <marker id="arr-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="#c084fc" />
+      </marker>
+    </defs>
+
+    <!-- 3 X-Ray Rooms -> PACS Server -->
+    <path class="wire-bg" d="M 155 124 C 192 124, 195 256, 212 256" />
+    <path id="f-r1" class="wire-flow" d="M 155 124 C 192 124, 195 256, 212 256" />
+
+    <path class="wire-bg" d="M 155 265 L 212 265" />
+    <path id="f-r2" class="wire-flow" d="M 155 265 L 212 265" />
+
+    <path class="wire-bg" d="M 155 405 C 192 405, 195 274, 212 274" />
+    <path id="f-r3" class="wire-flow" d="M 155 405 C 192 405, 195 274, 212 274" />
+
+    <!-- TOP BRANCH: Human Radiologist (PACS -> Radiologist Report) -->
+    <path class="wire-bg" d="M 282 204 C 308 103, 370 103, 793 103" />
+    <path id="f-clinical" class="wire-flow done" marker-end="url(#arr-green)" d="M 282 204 C 308 103, 370 103, 793 103" />
+
+    <!-- BOTTOM BRANCH (Airflow DAG): PACS -> PACS Download -> MedGemma AI -> Save to PACS -->
+    <path class="wire-bg" d="M 352 284 C 378 326, 392 335, 412 335" />
+    <path id="f-pacs" class="wire-flow" marker-end="url(#arr-cyan)" d="M 352 284 C 378 326, 392 335, 412 335" />
+
+    <path class="wire-bg" d="M 552 335 L 602 335" />
+    <path id="f-prep" class="wire-flow gpu" d="M 552 335 L 602 335" />
+
+    <path class="wire-bg" d="M 744 335 L 794 335" />
+    <path id="f-ai" class="wire-flow" d="M 744 335 L 794 335" />
+
+    <!-- BACKWARD PASS: Save to PACS -> PACS Server -->
+    <path class="wire-bg" d="M 864 398 C 864 494, 282 494, 282 328" marker-end="url(#arr-green)" />
+    <path id="f-return" class="wire-flow done" d="M 864 398 C 864 494, 282 494, 282 328" marker-end="url(#arr-green)" />
+
+    <!-- CONVERGENCE INTO VALIDATION TOOL -->
+    <path class="wire-bg" d="M 936 103 C 990 103, 998 200, 1022 206" />
+    <path id="f-rad-rp" class="wire-flow judge" marker-end="url(#arr-purple)" d="M 936 103 C 990 103, 998 200, 1022 206" />
+
+    <path class="wire-bg" d="M 936 335 C 990 335, 998 232, 1022 226" />
+    <path id="f-ai-rp" class="wire-flow judge" marker-end="url(#arr-purple)" d="M 936 335 C 990 335, 998 232, 1022 226" />
+  </svg>
+
+  <!-- Minimal Edge Labels -->
+  <div class="edge-pill" id="pill-rad" style="left:50%; top:11.5%;">
+    <span class="live-dot"></span>
+    <span id="pill-rad-txt">Human Radiologist</span>
+  </div>
+
+  <div class="nodes">
+    <!-- 3 X-Ray Rooms (Non-clickable; AE Titles on top) -->
+    <div class="node room" id="node-XRAY_ROOM_01" style="left:7.5%; top:23%;">
+      <div class="net-tag">AE: XRAY_ROOM_01</div>
+      <svg class="icon" viewBox="0 0 48 48" fill="none">
+        <rect x="8" y="6" width="32" height="4" rx="2" stroke="#38bdf8" stroke-width="2"/>
+        <line x1="24" y1="10" x2="24" y2="18" stroke="#38bdf8" stroke-width="2"/>
+        <rect x="16" y="18" width="16" height="9" rx="2" fill="rgba(56,189,248,.16)" stroke="#38bdf8" stroke-width="2"/>
+        <path d="M18 27 L12 39 M30 27 L36 39" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="2 2"/>
+        <rect x="11" y="39" width="26" height="3" rx="1.5" stroke="#64748b" stroke-width="2"/>
+      </svg>
+      <div class="title">X-Ray Room 1</div>
+    </div>
+
+    <div class="node room" id="node-XRAY_ROOM_02" style="left:7.5%; top:49%;">
+      <div class="net-tag">AE: XRAY_ROOM_02</div>
+      <svg class="icon" viewBox="0 0 48 48" fill="none">
+        <rect x="8" y="6" width="32" height="4" rx="2" stroke="#38bdf8" stroke-width="2"/>
+        <line x1="24" y1="10" x2="24" y2="18" stroke="#38bdf8" stroke-width="2"/>
+        <rect x="16" y="18" width="16" height="9" rx="2" fill="rgba(56,189,248,.16)" stroke="#38bdf8" stroke-width="2"/>
+        <path d="M18 27 L12 39 M30 27 L36 39" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="2 2"/>
+        <rect x="11" y="39" width="26" height="3" rx="1.5" stroke="#64748b" stroke-width="2"/>
+      </svg>
+      <div class="title">X-Ray Room 2</div>
+    </div>
+
+    <div class="node room" id="node-XRAY_ROOM_03" style="left:7.5%; top:75%;">
+      <div class="net-tag">AE: XRAY_ROOM_03</div>
+      <svg class="icon" viewBox="0 0 48 48" fill="none">
+        <rect x="8" y="6" width="32" height="4" rx="2" stroke="#38bdf8" stroke-width="2"/>
+        <line x1="24" y1="10" x2="24" y2="18" stroke="#38bdf8" stroke-width="2"/>
+        <rect x="16" y="18" width="16" height="9" rx="2" fill="rgba(56,189,248,.16)" stroke="#38bdf8" stroke-width="2"/>
+        <path d="M18 27 L12 39 M30 27 L36 39" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="2 2"/>
+        <rect x="11" y="39" width="26" height="3" rx="1.5" stroke="#64748b" stroke-width="2"/>
+      </svg>
+      <div class="title">X-Ray Room 3</div>
+    </div>
+
+    <!-- PACS Server (Orthanc Container) -->
+    <div class="node" id="node-pacs" style="left:23.5%; top:49%;">
+      <div class="net-tag">ORTHANC_PACS · :4242/:8042</div>
+      <svg class="icon" viewBox="0 0 48 48" fill="none">
+        <rect x="8" y="8" width="32" height="10" rx="2.5" fill="rgba(56,189,248,.12)" stroke="#38bdf8" stroke-width="2"/>
+        <rect x="8" y="21" width="32" height="10" rx="2.5" fill="rgba(56,189,248,.12)" stroke="#38bdf8" stroke-width="2"/>
+        <rect x="8" y="34" width="32" height="8" rx="2.5" stroke="#64748b" stroke-width="2"/>
+        <circle cx="14" cy="13" r="1.8" fill="#34d399"/>
+        <circle cx="14" cy="26" r="1.8" fill="#38bdf8"/>
+      </svg>
+      <div class="title">PACS Server</div>
+      <div class="sub-task">openrad-pacs</div>
+      <div class="state" id="st-pacs">0 stored</div>
+    </div>
+
+    <!-- AIRFLOW DAG STEP 1: PACS Download -->
+    <div class="node" id="node-download" style="left:40%; top:62%;">
+      <div class="net-tag">GET orthanc:8042</div>
+      <svg class="icon" viewBox="0 0 48 48" fill="none">
+        <rect x="9" y="8" width="30" height="32" rx="4" fill="rgba(56,189,248,.10)" stroke="#38bdf8" stroke-width="2"/>
+        <path d="M24 15 V29 M18 24 L24 30 L30 24" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <line x1="16" y1="34" x2="32" y2="34" stroke="#64748b" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      <div class="title">PACS Download</div>
+      <div class="sub-task">fetch &amp; de-id</div>
+      <div class="state" id="st-download">0 fetched</div>
+    </div>
+
+    <!-- GPU Pool Queue Pill -->
+    <div class="queue-pill" id="gpu-queue" style="left:56%; top:47.5%;">
+      gpu_pool (1): <span id="q-count">0</span> waiting
+    </div>
+
+    <!-- AIRFLOW DAG STEP 2: Call MedGemma Docker Container -->
+    <div class="node" id="node-gpu" style="left:56%; top:62%;">
+      <div class="net-tag amber">openrad-inference :8000</div>
+      <svg class="icon" id="gpu-svg" viewBox="0 0 48 48" fill="none">
+        <rect x="4" y="13" width="40" height="22" rx="4" fill="rgba(251,191,36,.12)" stroke="#fbbf24" stroke-width="2"/>
+        <circle cx="16" cy="24" r="6.5" stroke="#fbbf24" stroke-width="1.8"/>
+        <circle cx="32" cy="24" r="6.5" stroke="#fbbf24" stroke-width="1.8"/>
+        <g class="fan" style="transform-origin:16px 24px;">
+          <line x1="16" y1="18.5" x2="16" y2="29.5" stroke="#fde68a" stroke-width="1.8"/>
+          <line x1="10.5" y1="24" x2="21.5" y2="24" stroke="#fde68a" stroke-width="1.8"/>
+        </g>
+        <g class="fan" style="transform-origin:32px 24px;">
+          <line x1="32" y1="18.5" x2="32" y2="29.5" stroke="#fde68a" stroke-width="1.8"/>
+          <line x1="26.5" y1="24" x2="37.5" y2="24" stroke="#fde68a" stroke-width="1.8"/>
+        </g>
+      </svg>
+      <div class="title">MedGemma AI</div>
+      <div class="sub-task">POST /analyze_cxr</div>
+      <div class="state" id="st-gpu">0 analyzed</div>
+    </div>
+
+    <!-- AIRFLOW DAG STEP 3: Save Results to PACS -->
+    <div class="node clickable" id="node-ai-report" style="left:72%; top:62%;" onclick="window.location.href='/reports'">
+      <div class="net-tag green">STOW-RS :8042</div>
+      <svg class="icon" viewBox="0 0 48 48" fill="none">
+        <rect x="10" y="8" width="28" height="32" rx="4" fill="rgba(52,211,153,.10)" stroke="#34d399" stroke-width="2"/>
+        <path d="M24 30 V16 M18 22 L24 16 L30 22" stroke="#34d399" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <line x1="16" y1="34" x2="32" y2="34" stroke="#64748b" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      <div class="title">Save to PACS</div>
+      <div class="sub-task">shadow_ai_overlay</div>
+      <div class="state" id="st-ai-report">0 saved</div>
+    </div>
+
+    <!-- Radiologist Report (Top Branch) -->
+    <div class="node clickable" id="node-rad-report" style="left:72%; top:19%;" onclick="window.location.href='/reports'">
+      <div class="net-tag green">OHIF v3 · :8042/ohif</div>
+      <svg class="icon" viewBox="0 0 48 48" fill="none">
+        <rect x="11" y="7" width="26" height="34" rx="3.5" fill="rgba(52,211,153,.12)" stroke="#34d399" stroke-width="2"/>
+        <line x1="17" y1="16" x2="31" y2="16" stroke="#34d399" stroke-width="2" stroke-linecap="round"/>
+        <line x1="17" y1="23" x2="31" y2="23" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/>
+        <line x1="17" y1="30" x2="26" y2="30" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      <div class="title">Radiologist Report</div>
+      <div class="sub-task">official clinical read</div>
+      <div class="state" id="st-rad-report">0 signed</div>
+    </div>
+
+    <!-- Validation Tool & Postgres Audit -->
+    <div class="node clickable" id="node-radpeer" style="left:91%; top:40%;" onclick="window.location.href='/reports'">
+      <div class="net-tag purple">postgres :5433→:5432</div>
+      <svg class="icon" viewBox="0 0 48 48" fill="none">
+        <circle cx="24" cy="24" r="16" fill="rgba(192,132,252,.14)" stroke="#c084fc" stroke-width="2"/>
+        <path d="M17 24.5 L22 29.5 L31.5 19" stroke="#e9d5ff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <div class="title">Validation Tool</div>
+      <div class="sub-task">grade_and_finalize</div>
+      <div class="state purple" id="st-radpeer">0 graded</div>
+    </div>
+  </div>
+
+  <!-- Minimalist Completed Patients Corner List (Lower Right) -->
+  <div class="completed-card" id="completed-card" style="display:none;">
+    <div class="completed-head">
+      <span>Completed</span>
+      <span id="comp-count">0</span>
+    </div>
+    <div class="completed-list" id="completed-list"></div>
+  </div>
+
+  <!-- Traveling Chest X-Ray Film Cards & Radiologist Reading Indicator -->
+  <div class="packets" id="packets"></div>
+</main>
+
+<!-- Minimalist Run Performance Chart Dock -->
+<section class="perf-dock">
+  <div class="perf-kpis">
+    <div class="kpi">
+      <span class="kpi-lbl">Avg Inference <span class="info-tip" data-tip="Mean GPU time MedGemma spends analyzing each chest X-ray and generating the shadow report and bounding boxes.">i</span></span>
+      <span class="kpi-val" id="m-inf" style="color:#fde68a;">—</span>
+    </div>
+    <div class="kpi">
+      <span class="kpi-lbl">Avg Turnaround <span class="info-tip" data-tip="Mean end-to-end time from PACS arrival through Airflow, AI inference, overlay upload, and RADPEER grading.">i</span></span>
+      <span class="kpi-val" id="m-tat" style="color:#7dd3fc;">—</span>
+    </div>
+    <div class="kpi">
+      <span class="kpi-lbl">Est. Throughput <span class="info-tip" data-tip="Estimated maximum exams per hour a single GPU can process based on the measured average inference time.">i</span></span>
+      <span class="kpi-val" id="m-tput" style="color:#6ee7b7;">—</span>
+    </div>
+    <div class="kpi">
+      <span class="kpi-lbl">GPU VRAM <span class="info-tip" data-tip="Active PyTorch GPU memory allocated by the 4-bit MedGemma model out of total available GPU VRAM.">i</span></span>
+      <span class="kpi-val" id="m-vram" style="color:#e9d5ff;">—</span>
+    </div>
+  </div>
+
+  <div class="perf-chart-wrap">
+    <div class="perf-chart-head">
+      <span>Latency per Study (seconds)</span>
+      <span class="legend">
+        <span class="leg-item"><span class="leg-dot" style="background:#fbbf24;"></span>AI Inference</span>
+        <span class="leg-item"><span class="leg-dot" style="background:#38bdf8;"></span>Total Turnaround</span>
+      </span>
+    </div>
+    <div class="perf-bars" id="perf-bars">
+      <div class="perf-empty">Run a batch to measure per-study inference &amp; turnaround times</div>
+    </div>
+  </div>
+</section>
+
+<script>
+const ROOMS = ["XRAY_ROOM_01", "XRAY_ROOM_02", "XRAY_ROOM_03"];
+
+function normalizeRoom(aet) {
+  if (aet === "XRAY_ROOM_02" || aet === "XRAY_ICU_PORT") return "XRAY_ROOM_02";
+  if (aet === "XRAY_ROOM_03" || aet === "XRAY_OUTPAT_02") return "XRAY_ROOM_03";
+  return "XRAY_ROOM_01";
+}
+
+const ROOM_POS = {
+  XRAY_ROOM_01: { x: 7.5, y: 23 },
+  XRAY_ROOM_02: { x: 7.5, y: 49 },
+  XRAY_ROOM_03: { x: 7.5, y: 75 },
+};
+
+const STAGE_POS = {
+  ACQUIRED:        (aet) => ROOM_POS[normalizeRoom(aet)],
+  PACS_STABLE:     () => ({ x: 23.5, y: 49 }),
+  VALIDATING:      () => ({ x: 40, y: 60 }),
+  DEIDENTIFYING:   () => ({ x: 40, y: 63 }),
+  GPU_QUEUED:      (_, q) => ({ x: 56, y: Math.max(43, 50 - Math.min(q, 3) * 3.5) }),
+  GPU_RUNNING:     () => ({ x: 56, y: 62 }),
+  GPU_DONE:        () => ({ x: 64, y: 62 }),
+  RENDERING_BOXES: () => ({ x: 72, y: 62 }),
+  SHADOW_READY:    () => ({ x: 72, y: 62 }),
+  READY_IN_RIS:    () => ({ x: 72, y: 62 }),
+  LOOP_GUARD:      () => ({ x: 72, y: 62 }),
+  RADPEER_GRADING: () => ({ x: 82, y: 49 }),
+  RADPEER_GRADED:  () => ({ x: 91, y: 40 }),
+};
+
+const STAGE_WORD = {
+  ACQUIRED: "DIMSE",
+  PACS_STABLE: "PACS",
+  VALIDATING: "Fetch",
+  DEIDENTIFYING: "Fetch",
+  GPU_QUEUED: "Queued",
+  GPU_RUNNING: "GPU",
+  GPU_DONE: "Overlay",
+  RENDERING_BOXES: "STOW",
+  SHADOW_READY: "Saved",
+  LOOP_GUARD: "Saved",
+  RADPEER_GRADING: "Grade",
+  RADPEER_GRADED: "Done",
+};
+
+let packetEls = new Map();
+let radRunnerEls = new Map();
+let absorbedKeys = new Set();
+
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c => (
+    {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]
+  ));
+}
+
+function updateSliderLabel() {
+  const n = Number(document.getElementById("batch-slider").value || 1);
+  document.getElementById("batch-label").textContent = n === 1 ? "1 image" : `${n} images`;
+}
+
+function triggerPulse(nodeId) {
+  const el = document.getElementById(nodeId);
+  if (!el) return;
+  el.classList.remove("pulse-complete");
+  void el.offsetWidth;
+  el.classList.add("pulse-complete");
+}
+
+function thumbUrl(st) {
+  if (st.overlay_instance_id && ["SHADOW_READY", "RADPEER_GRADING", "RADPEER_GRADED"].includes(st.stage)) {
+    return `/api/image/${encodeURIComponent(st.overlay_instance_id)}`;
+  }
+  if (st.source_instance_id) return `/api/image/${encodeURIComponent(st.source_instance_id)}`;
+  if (st.case_id) return `/api/cohort-thumb/${encodeURIComponent(st.case_id)}`;
+  return "";
+}
+
+async function runBatch() {
+  const btn = document.getElementById("btn-run");
+  const count = Number(document.getElementById("batch-slider").value || 1);
+  btn.disabled = true;
+  try {
+    await fetch("/api/simulate/batch", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ count, rooms: ROOMS }),
+    });
+    await poll();
+  } finally {
+    setTimeout(() => { btn.disabled = false; }, Math.min(2200, 500 + count * 200));
+  }
+}
+
+async function resetLab() {
+  const btn = document.getElementById("btn-reset");
+  btn.disabled = true;
+  try {
+    await fetch("/api/reset", { method: "POST" });
+    for (const el of packetEls.values()) el.remove();
+    for (const el of radRunnerEls.values()) el.remove();
+    packetEls.clear();
+    radRunnerEls.clear();
+    absorbedKeys.clear();
+    await poll();
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function updateCanvas(studies, counts) {
+  const recent = studies.filter(s => s.age_sec < 25);
+  const stages = new Set(recent.map(s => s.stage));
+  const queued = studies.filter(s => s.stage === "GPU_QUEUED" && s.age_sec < 240);
+  const running = studies.filter(s => s.stage === "GPU_RUNNING" && s.age_sec < 240);
+  const radReading = studies.filter(s => s.rad_stage === "READING" && s.age_sec < 60);
+  const grading = studies.filter(s => s.stage === "RADPEER_GRADING" && s.age_sec < 120);
+  const activeRooms = new Set(
+    studies.filter(s => s.stage === "ACQUIRED" && s.age_sec < 12).map(s => normalizeRoom(s.source_aet))
+  );
+
+  const wire = (id, on) => document.getElementById(id).classList.toggle("active", on);
+  wire("f-r1", activeRooms.has("XRAY_ROOM_01"));
+  wire("f-r2", activeRooms.has("XRAY_ROOM_02"));
+  wire("f-r3", activeRooms.has("XRAY_ROOM_03"));
+
+  const pacsActive = activeRooms.size > 0 || stages.has("PACS_STABLE");
+  const dlBusy = stages.has("VALIDATING") || stages.has("DEIDENTIFYING");
+  const isGrading = grading.length > 0;
+  const gpuBusy = running.length > 0 || isGrading;
+  const returnActive = stages.has("RENDERING_BOXES") || stages.has("SHADOW_READY") || stages.has("LOOP_GUARD");
+  const gradedRecent = stages.has("RADPEER_GRADED");
+  const isRadWorking = radReading.length > 0;
+  const airflowBusy = dlBusy || queued.length > 0 || running.length > 0 || returnActive;
+
+  document.getElementById("airflow-box").classList.toggle("running", airflowBusy);
+
+  wire("f-clinical", isRadWorking || pacsActive);
+  wire("f-pacs", stages.has("PACS_STABLE") || dlBusy);
+  wire("f-prep", stages.has("DEIDENTIFYING") || queued.length > 0 || running.length > 0);
+  wire("f-ai", stages.has("GPU_DONE") || stages.has("RENDERING_BOXES") || stages.has("SHADOW_READY"));
+  wire("f-return", returnActive);
+  wire("f-rad-rp", isGrading || gradedRecent);
+  wire("f-ai-rp", isGrading || gradedRecent);
+
+  const radPill = document.getElementById("pill-rad");
+  radPill.classList.toggle("rad-active", isRadWorking);
+  document.getElementById("pill-rad-txt").textContent = isRadWorking
+    ? `Human Radiologist · Reading (${radReading.length})`
+    : "Human Radiologist";
+
+  ROOMS.forEach(r => document.getElementById(`node-${r}`).classList.toggle("active", activeRooms.has(r)));
+
+  document.getElementById("node-pacs").classList.toggle("active", pacsActive || returnActive);
+  const stPacs = document.getElementById("st-pacs");
+  stPacs.textContent = returnActive ? "Saved Boxes" : (pacsActive ? "Receiving..." : `${counts.pacs} stored`);
+  stPacs.className = "state" + (returnActive ? " green" : (pacsActive ? " cyan" : ""));
+
+  document.getElementById("node-download").classList.toggle("active", dlBusy);
+  const stDl = document.getElementById("st-download");
+  stDl.textContent = dlBusy ? "Downloading..." : `${counts.prepared} fetched`;
+  stDl.className = "state" + (dlBusy ? " cyan" : "");
+
+  document.getElementById("node-gpu").classList.toggle("busy", gpuBusy);
+  document.getElementById("gpu-svg").classList.toggle("spinning", gpuBusy);
+  const stGpu = document.getElementById("st-gpu");
+  stGpu.textContent = running.length > 0 ? "Analyzing..." : (isGrading ? "Grading..." : `${counts.analyzed} analyzed`);
+  stGpu.className = "state" + (gpuBusy ? " amber" : "");
+
+  document.getElementById("q-count").textContent = queued.length;
+  document.getElementById("gpu-queue").classList.toggle("visible", queued.length > 0);
+
+  document.getElementById("node-rad-report").classList.toggle("done", isRadWorking);
+  const stRad = document.getElementById("st-rad-report");
+  stRad.textContent = isRadWorking ? "Reading..." : `${counts.signed} signed`;
+  stRad.className = "state" + (isRadWorking || counts.signed > 0 ? " green" : "");
+
+  document.getElementById("node-ai-report").classList.toggle("done", returnActive);
+  const stAi = document.getElementById("st-ai-report");
+  stAi.textContent = stages.has("RENDERING_BOXES") ? "Pushing..." : `${counts.shadow_ready} saved`;
+  stAi.className = "state" + (returnActive || counts.shadow_ready > 0 ? " green" : "");
+
+  document.getElementById("node-radpeer").classList.toggle("judge-hi", isGrading || gradedRecent);
+  const stRp = document.getElementById("st-radpeer");
+  stRp.textContent = isGrading ? "Grading..." : `${counts.graded} graded`;
+  stRp.className = "state" + (isGrading ? " amber" : (counts.graded > 0 ? " purple" : ""));
+}
+
+function updateRadRunners(studies) {
+  const layer = document.getElementById("packets");
+  const activeRad = studies.filter(s => s.rad_stage === "READING" && s.age_sec < 60);
+  let runner = radRunnerEls.get("__single__");
+
+  if (!activeRad.length) {
+    if (runner) {
+      runner.style.left = "72%";
+      runner.style.top = "19%";
+      runner.style.opacity = "0";
+      triggerPulse("node-rad-report");
+      const toRemove = runner;
+      setTimeout(() => toRemove.remove(), 500);
+      radRunnerEls.delete("__single__");
+    }
+    return;
+  }
+
+  const first = activeRad[0];
+  const shortName = (first.patient_name || "Exam").split("^")[0];
+  const label = activeRad.length > 1
+    ? `Reading ${shortName} +${activeRad.length - 1}`
+    : `Reading ${shortName}...`;
+
+  if (!runner) {
+    runner = document.createElement("div");
+    runner.className = "rad-runner";
+    runner.style.left = "33%";
+    runner.style.top = "19%";
+    runner.textContent = label;
+    layer.appendChild(runner);
+    radRunnerEls.set("__single__", runner);
+    requestAnimationFrame(() => {
+      runner.style.left = "56%";
+      runner.style.top = "19%";
+    });
+  } else {
+    runner.textContent = label;
+    runner.style.left = "58%";
+    runner.style.top = "19%";
+  }
+}
+
+function updatePackets(studies) {
+  const layer = document.getElementById("packets");
+  const visible = studies.slice(0, 12);
+  const keys = new Set(visible.map(s => s.study_key));
+
+  for (const [k, el] of packetEls.entries()) {
+    if (!keys.has(k)) { el.remove(); packetEls.delete(k); }
+  }
+
+  let qIdx = 0;
+
+  visible.forEach(st => {
+    const isFinished = st.stage === "RADPEER_GRADED";
+    if (isFinished && absorbedKeys.has(st.study_key) && !packetEls.has(st.study_key)) return;
+    if (isFinished && !packetEls.has(st.study_key) && st.age_sec > 4) {
+      absorbedKeys.add(st.study_key);
+      return;
+    }
+
+    let el = packetEls.get(st.study_key);
+    if (!el) {
+      el = document.createElement("div");
+      el.className = "pkt";
+      el.onclick = () => { window.location.href = "/reports"; };
+      el.innerHTML = `<img alt="CXR"/><div class="pkt-name"></div><div class="pkt-tag"></div>`;
+      const start = ROOM_POS[normalizeRoom(st.source_aet)];
+      el.style.left = `${start.x}%`;
+      el.style.top = `${start.y}%`;
+      layer.appendChild(el);
+      packetEls.set(st.study_key, el);
+    }
+
+    const posFn = STAGE_POS[st.stage] || STAGE_POS.SHADOW_READY;
+    const pos = (st.stage === "GPU_QUEUED") ? posFn(st.source_aet, qIdx++) : posFn(st.source_aet, 0);
+
+    el.classList.remove("rp-1", "rp-2", "rp-3");
+    if (st.radpeer_score) el.classList.add(`rp-${st.radpeer_score}`);
+
+    const src = thumbUrl(st);
+    const img = el.querySelector("img");
+    if (src && img.dataset.src !== src) { img.src = src; img.dataset.src = src; }
+
+    const shortName = (st.patient_name || st.accession_number || "Exam").split("^")[0];
+    el.querySelector(".pkt-name").textContent = shortName;
+    el.querySelector(".pkt-tag").textContent = st.radpeer_score
+      ? `RADPEER ${st.radpeer_score}`
+      : (STAGE_WORD[st.stage] || "...");
+
+    requestAnimationFrame(() => {
+      el.style.left = `${pos.x}%`;
+      el.style.top = `${pos.y}%`;
+    });
+
+    if (isFinished && !absorbedKeys.has(st.study_key)) {
+      absorbedKeys.add(st.study_key);
+      setTimeout(() => {
+        el.classList.add("absorbed");
+        triggerPulse("node-radpeer");
+        setTimeout(() => {
+          el.remove();
+          packetEls.delete(st.study_key);
+        }, 650);
+      }, 950);
+    }
+  });
+}
+
+function updateCompletedCard(allRows) {
+  const card = document.getElementById("completed-card");
+  const list = document.getElementById("completed-list");
+  const done = allRows.filter(r => r.report_status === "VALIDATED" || r.report_status === "FINALIZED");
+  if (!done.length) {
+    card.style.display = "none";
+    return;
+  }
+  card.style.display = "flex";
+  document.getElementById("comp-count").textContent = done.length;
+  list.innerHTML = done.slice(0, 8).map(r => {
+    const shortName = (r.patient_name || r.patient_id).replace("^", ", ");
+    const rp = r.radpeer_score || 1;
+    return `
+      <a class="comp-row" href="/reports?id=${r.id}">
+        <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:128px;">${esc(shortName)}</span>
+        <span class="rp-mini rp-mini-${rp}">RP ${rp}</span>
+      </a>
+    `;
+  }).join("");
+}
+
+function updatePerformanceChart(allRows, gpuHealth) {
+  const done = allRows
+    .filter(r => r.report_status === "VALIDATED" || r.report_status === "FINALIZED")
+    .slice(0, 10)
+    .reverse();
+
+  const gpu = (gpuHealth && gpuHealth.gpu) || {};
+  if (gpu.cuda_available && gpu.vram_total_gb) {
+    document.getElementById("m-vram").textContent = `${gpu.vram_allocated_gb ?? 0} / ${gpu.vram_total_gb} GB`;
+  } else {
+    document.getElementById("m-vram").textContent = (gpuHealth && gpuHealth.mode === "mock") ? "CPU Mock" : "—";
+  }
+
+  const barsEl = document.getElementById("perf-bars");
+  if (!done.length) {
+    document.getElementById("m-inf").textContent = "—";
+    document.getElementById("m-tat").textContent = "—";
+    document.getElementById("m-tput").textContent = "—";
+    barsEl.innerHTML = '<div class="perf-empty">Run a batch to measure per-study inference &amp; turnaround times</div>';
+    return;
+  }
+
+  const infs = done.map(r => (Number(r.inference_ms || 0) / 1000)).filter(v => v > 0);
+  const tats = done.map(r => Number(r.turnaround_sec || 0)).filter(v => v > 0);
+  const avgInf = infs.length ? (infs.reduce((a, b) => a + b, 0) / infs.length) : 0;
+  const avgTat = tats.length ? (tats.reduce((a, b) => a + b, 0) / tats.length) : 0;
+
+  document.getElementById("m-inf").textContent = avgInf ? `${avgInf.toFixed(1)}s` : "—";
+  document.getElementById("m-tat").textContent = avgTat ? `${avgTat.toFixed(1)}s` : "—";
+  document.getElementById("m-tput").textContent = avgInf > 0 ? `${Math.round(3600 / avgInf)}/hr` : "—";
+
+  const maxSec = Math.max(1, ...done.map(r => Math.max(Number(r.turnaround_sec || 0), Number(r.inference_ms || 0) / 1000)));
+  barsEl.innerHTML = done.map(r => {
+    const infSec = Number(r.inference_ms || 0) / 1000;
+    const tatSec = Number(r.turnaround_sec || 0);
+    const infH = Math.max(4, Math.round((infSec / maxSec) * 100));
+    const tatH = Math.max(4, Math.round((tatSec / maxSec) * 100));
+    const name = (r.patient_name || r.patient_id || "Exam").split("^")[0];
+    const title = `${name} — Inference: ${infSec.toFixed(1)}s | Turnaround: ${tatSec.toFixed(1)}s | RADPEER ${r.radpeer_score || "?"}`;
+    return `
+      <a class="bar-col" href="/reports?id=${r.id}" title="${esc(title)}">
+        <span class="bar-val">${infSec.toFixed(1)}s</span>
+        <div class="bar-track">
+          <div class="bar bar-inf" style="height:${infH}%;"></div>
+          <div class="bar bar-tat" style="height:${tatH}%;"></div>
+        </div>
+        <span class="bar-lbl">${esc(name)}</span>
+      </a>
+    `;
+  }).join("");
+}
+
+async function poll() {
+  try {
+    const [pRes, sRes] = await Promise.all([
+      fetch("/api/pipeline/state"),
+      fetch("/api/studies"),
+    ]);
+    const pData = await pRes.json();
+    const sData = await sRes.json();
+    const rows = sData.studies || [];
+    const k = sData.kpis || {};
+    document.getElementById("nav-count").textContent = k.validated || 0;
+
+    const counts = pData.counts || {
+      pacs: k.validated || 0,
+      prepared: k.validated || 0,
+      analyzed: k.validated || 0,
+      signed: k.validated || 0,
+      shadow_ready: k.validated || 0,
+      graded: k.validated || 0,
+    };
+
+    updateCanvas(pData.studies || [], counts);
+    updateRadRunners(pData.studies || []);
+    updatePackets(pData.studies || []);
+    updateCompletedCard(rows);
+    updatePerformanceChart(rows, pData.gpu_health);
+  } catch (e) { console.error(e); }
+}
+
+updateSliderLabel();
+poll();
+setInterval(poll, 750);
+</script>
+</body>
+</html>
