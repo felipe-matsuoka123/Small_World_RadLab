@@ -319,17 +319,17 @@
   .queue-pill {
     position: absolute;
     transform: translate(-50%, -100%);
-    background: rgba(20, 30, 51, 0.95);
-    border: 1px dashed rgba(251,191,36,.6);
+    background: #0d0d0d;
+    border: 1px solid rgba(251,191,36,.55);
     color: #fde68a;
     border-radius: 999px;
     padding: 3px 10px;
-    font-size: 11px;
+    font-size: 10.5px;
     font-weight: 700;
     opacity: 0;
     transition: opacity .25s;
     pointer-events: none;
-    z-index: 8;
+    z-index: 20;
     white-space: nowrap;
   }
   .queue-pill.visible { opacity: 1; }
@@ -770,9 +770,9 @@
       <div class="state" id="st-download">0 fetched</div>
     </div>
 
-    <!-- GPU Pool Queue Pill -->
-    <div class="queue-pill" id="gpu-queue" style="left:56%; top:47.5%;">
-      gpu_pool (1): <span id="q-count">0</span> waiting
+    <!-- GPU Queue Pill -->
+    <div class="queue-pill" id="gpu-queue" style="left:56%; top:47%;">
+      Queue: <span id="q-count">0</span>
     </div>
 
     <!-- AIRFLOW DAG STEP 2: Call MedGemma Docker Container -->
@@ -904,7 +904,7 @@ const STAGE_POS = {
   PACS_STABLE:     () => ({ x: 23.5, y: 49 }),
   VALIDATING:      () => ({ x: 40, y: 60 }),
   DEIDENTIFYING:   () => ({ x: 40, y: 63 }),
-  GPU_QUEUED:      (_, q) => ({ x: 56, y: Math.max(43, 50 - Math.min(q, 3) * 3.5) }),
+  GPU_QUEUED:      (_, q) => ({ x: 48, y: 62 - Math.min(q, 2) * 3 }),
   GPU_RUNNING:     () => ({ x: 56, y: 62 }),
   GPU_DONE:        () => ({ x: 64, y: 62 }),
   RENDERING_BOXES: () => ({ x: 72, y: 62 }),
