@@ -373,24 +373,6 @@
     font-size: 8px; font-weight: 700; color: var(--cyan); text-align: center;
   }
 
-  /* Minimalist Radiologist Reading Pulse Badge on Top Arrow */
-  .rad-runner {
-    position: absolute;
-    transform: translate(-50%, -50%);
-    background: rgba(16, 185, 129, 0.2);
-    border: 1.5px solid var(--green);
-    color: #a7f3d0;
-    border-radius: 999px;
-    padding: 4px 10px;
-    font-size: 10.5px;
-    font-weight: 700;
-    box-shadow: 0 0 18px rgba(52,211,153,.35);
-    z-index: 16;
-    transition: left 1.2s ease-in-out, top 1.2s ease-in-out, opacity 0.4s ease;
-    pointer-events: none;
-    white-space: nowrap;
-  }
-
   /* Minimalist Completed Patients Corner Card (Lower Right) */
   .completed-card {
     position: absolute;
@@ -827,7 +809,7 @@
   <!-- Minimal Edge Labels -->
   <div class="edge-pill" id="pill-rad" style="left:50%; top:11.5%;">
     <span class="live-dot"></span>
-    <span id="pill-rad-txt">Human Radiologist</span>
+    <span id="pill-rad-txt">Regular Radiologist Workflow</span>
   </div>
 
   <div class="nodes">
@@ -1091,7 +1073,7 @@ const STAGE_WORD = {
 };
 
 let packetEls = new Map();
-let radRunnerEls = new Map();
+let wasRadWorking = false;
 let absorbedKeys = new Set();
 let cardSeq = new Map();
 let nextCardSeq = 1;
@@ -1170,9 +1152,8 @@ async function resetLab() {
   try {
     await fetch("/api/reset", { method: "POST" });
     for (const el of packetEls.values()) el.remove();
-    for (const el of radRunnerEls.values()) el.remove();
     packetEls.clear();
-    radRunnerEls.clear();
+    wasRadWorking = false;
     absorbedKeys.clear();
     cardSeq.clear();
     nextCardSeq = 1;
@@ -1220,8 +1201,12 @@ function updateCanvas(studies, counts) {
   const radPill = document.getElementById("pill-rad");
   radPill.classList.toggle("rad-active", isRadWorking);
   document.getElementById("pill-rad-txt").textContent = isRadWorking
-    ? `Human Radiologist · Reading (${radReading.length})`
-    : "Human Radiologist";
+    ? `Regular Radiologist Workflow · Reading (${radReading.length})`
+    : "Regular Radiologist Workflow";
+  if (wasRadWorking && !isRadWorking) {
+    triggerPulse("node-rad-report");
+  }
+  wasRadWorking = isRadWorking;
 
   ROOMS.forEach(r => document.getElementById(`node-${r}`).classList.toggle("active", activeRooms.has(r)));
 
@@ -1258,49 +1243,6 @@ function updateCanvas(studies, counts) {
   const stRp = document.getElementById("st-radpeer");
   stRp.textContent = isGrading ? "Grading..." : `${counts.graded} graded`;
   stRp.className = "state" + (isGrading ? " amber" : (gradedRecent ? " cyan" : ""));
-}
-
-function updateRadRunners(studies) {
-  const layer = document.getElementById("packets");
-  const activeRad = studies.filter(s => s.rad_stage === "READING" && s.age_sec < 60);
-  let runner = radRunnerEls.get("__single__");
-
-  if (!activeRad.length) {
-    if (runner) {
-      runner.style.left = "72%";
-      runner.style.top = "19%";
-      runner.style.opacity = "0";
-      triggerPulse("node-rad-report");
-      const toRemove = runner;
-      setTimeout(() => toRemove.remove(), 500);
-      radRunnerEls.delete("__single__");
-    }
-    return;
-  }
-
-  const first = activeRad[0];
-  const shortName = (first.patient_name || "Exam").split("^")[0];
-  const label = activeRad.length > 1
-    ? `Reading ${shortName} +${activeRad.length - 1}`
-    : `Reading ${shortName}...`;
-
-  if (!runner) {
-    runner = document.createElement("div");
-    runner.className = "rad-runner";
-    runner.style.left = "33%";
-    runner.style.top = "19%";
-    runner.textContent = label;
-    layer.appendChild(runner);
-    radRunnerEls.set("__single__", runner);
-    requestAnimationFrame(() => {
-      runner.style.left = "56%";
-      runner.style.top = "19%";
-    });
-  } else {
-    runner.textContent = label;
-    runner.style.left = "58%";
-    runner.style.top = "19%";
-  }
 }
 
 function updatePackets(studies) {
@@ -1492,7 +1434,6 @@ async function poll() {
     };
 
     updateCanvas(pData.studies || [], counts);
-    updateRadRunners(pData.studies || []);
     updatePackets(pData.studies || []);
     updateCompletedCard(rows);
     updatePerformanceChart(rows, pData.gpu_health);
