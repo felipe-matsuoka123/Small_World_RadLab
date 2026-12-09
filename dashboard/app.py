@@ -38,6 +38,7 @@ AUDIT_DB_DSN = os.getenv(
 ORTHANC_URL = os.getenv("ORTHANC_URL", "http://orthanc:8042")
 INFERENCE_URL = os.getenv("INFERENCE_URL", "http://inference:8000")
 PUBLIC_ORTHANC_URL = os.getenv("PUBLIC_ORTHANC_URL", "http://localhost:8042")
+PUBLIC_AIRFLOW_URL = os.getenv("PUBLIC_AIRFLOW_URL", "http://localhost:8081")
 UI_DIR = Path(__file__).resolve().parent
 PIPELINE_HTML_PATH = UI_DIR / "pipeline_ui.html"
 REPORTS_HTML_PATH = UI_DIR / "reports_ui.html"
@@ -439,3 +440,74 @@ def pipeline_redirect() -> RedirectResponse:
 @app.get("/reports", response_class=HTMLResponse)
 def reports_page() -> HTMLResponse:
     return HTMLResponse(content=REPORTS_HTML_PATH.read_text(encoding="utf-8"))
+
+
+def _embed_wrapper_html(title: str, iframe_url: str, hint: str = "") -> str:
+    hint_html = f'<span class="hint">{hint}</span>' if hint else ""
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>OpenRad ER — {title}</title>
+<style>
+  * {{ box-sizing: border-box; margin: 0; padding: 0; }}
+  body {{
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    background: #000; color: #f8fafc;
+    height: 100vh; display: flex; flex-direction: column; overflow: hidden;
+  }}
+  header {{
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 11px 20px; background: #0a0a0a; border-bottom: 1px solid #262626; gap: 14px;
+  }}
+  .left {{ display: flex; align-items: center; gap: 12px; }}
+  .right {{ display: flex; align-items: center; gap: 10px; }}
+  h1 {{ font-size: 15.5px; font-weight: 700; letter-spacing: -0.2px; }}
+  .sep {{ color: #3f3f46; }}
+  .sub {{ font-size: 13.5px; font-weight: 600; color: #8e95a2; }}
+  .hint {{ font-size: 12px; color: #71717a; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }}
+  .btn {{
+    border-radius: 8px; padding: 6px 13px; font-size: 12.5px; font-weight: 600;
+    border: 1px solid #262626; background: #121212; color: #f8fafc;
+    text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+    transition: border-color .15s;
+  }}
+  .btn:hover {{ border-color: #38bdf8; }}
+  iframe {{ flex: 1; width: 100%; border: none; background: #000; }}
+</style>
+</head>
+<body>
+<header>
+  <div class="left">
+    <a class="btn" href="/">← Pipeline</a>
+    <h1>OpenRad ER</h1>
+    <span class="sep">/</span>
+    <span class="sub">{title}</span>
+  </div>
+  <div class="right">
+    {hint_html}
+    <a class="btn" href="{iframe_url}" target="_blank" rel="noopener">Pop Out ↗</a>
+  </div>
+</header>
+<iframe src="{iframe_url}" title="{title}" allow="fullscreen"></iframe>
+</body>
+</html>"""
+
+
+@app.get("/orthanc", response_class=HTMLResponse)
+def orthanc_page() -> HTMLResponse:
+    return HTMLResponse(
+        content=_embed_wrapper_html("Orthanc PACS", f"{PUBLIC_ORTHANC_URL.rstrip('/')}/ui/app/")
+    )
+
+
+@app.get("/airflow", response_class=HTMLResponse)
+def airflow_page() -> HTMLResponse:
+    return HTMLResponse(
+        content=_embed_wrapper_html(
+            "Apache Airflow",
+            f"{PUBLIC_AIRFLOW_URL.rstrip('/')}/dags/er_cxr_triage/grid",
+            hint="login: admin / admin",
+        )
+    )
