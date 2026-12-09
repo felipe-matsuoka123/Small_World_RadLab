@@ -83,75 +83,61 @@ DIRECTOR_OVERLAY_JS = r"""
     }
     #demo-caption {
       position: fixed;
-      left: 50%;
-      bottom: 26px;
-      transform: translateX(-50%) translateY(14px);
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 44px 48px 26px 48px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 4px;
-      padding: 14px 26px;
-      max-width: 1160px;
-      border-radius: 16px;
-      background: rgba(8, 8, 10, 0.94);
-      border: 1.5px solid rgba(56, 189, 248, 0.48);
-      box-shadow: 0 16px 44px rgba(0, 0, 0, 0.88), 0 0 28px rgba(56, 189, 248, 0.18);
-      backdrop-filter: blur(12px);
+      gap: 6px;
+      background: linear-gradient(to top, rgba(0, 0, 0, 0.90) 0%, rgba(0, 0, 0, 0.62) 60%, rgba(0, 0, 0, 0) 100%);
       color: #ffffff;
       font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
       text-align: center;
       pointer-events: none;
       z-index: 2147483647;
       opacity: 0;
-      transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), top 0.35s ease, bottom 0.35s ease;
+      transform: translateY(12px);
+      transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
     }
     #demo-caption.show {
       opacity: 1;
-      transform: translateX(-50%) translateY(0);
+      transform: translateY(0);
     }
     #demo-caption.top {
       bottom: auto;
-      top: 70px;
-    }
-    #demo-caption .cap-head {
-      display: inline-flex;
-      align-items: center;
-      gap: 11px;
-    }
-    #demo-caption .step-tag {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 13px;
-      font-weight: 800;
-      color: #7dd3fc;
-      background: rgba(56, 189, 248, 0.18);
-      border: 1px solid rgba(56, 189, 248, 0.48);
-      border-radius: 999px;
-      padding: 2px 10px;
+      top: 52px;
+      padding: 18px 48px 42px 48px;
+      background: linear-gradient(to bottom, rgba(0, 0, 0, 0.90) 0%, rgba(0, 0, 0, 0.58) 65%, rgba(0, 0, 0, 0) 100%);
     }
     #demo-caption .cap-title {
-      font-size: 21px;
-      font-weight: 700;
-      letter-spacing: -0.25px;
+      font-size: 40px;
+      font-weight: 800;
+      letter-spacing: -0.9px;
       color: #ffffff;
-      line-height: 1.2;
+      line-height: 1.12;
+      text-shadow: 0 4px 24px rgba(0, 0, 0, 0.95), 0 2px 6px rgba(0, 0, 0, 0.95);
     }
     #demo-caption .cap-sub {
-      font-size: 16px;
-      font-weight: 500;
-      color: #cbd5e1;
-      line-height: 1.3;
+      font-size: 23px;
+      font-weight: 600;
+      color: #e2e8f0;
+      line-height: 1.25;
+      max-width: 1440px;
+      text-shadow: 0 3px 16px rgba(0, 0, 0, 0.95), 0 1px 4px rgba(0, 0, 0, 0.95);
     }
     #demo-speed-pill {
       position: fixed;
-      right: 24px;
-      top: 70px;
+      right: 26px;
+      top: 68px;
       padding: 6px 14px;
       border-radius: 999px;
       background: rgba(10, 10, 12, 0.92);
-      border: 1.5px solid rgba(251, 191, 36, 0.6);
+      border: 1.5px solid rgba(251, 191, 36, 0.65);
       color: #fde68a;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 14px;
+      font-size: 16px;
       font-weight: 800;
       z-index: 2147483647;
       pointer-events: none;
@@ -168,7 +154,7 @@ DIRECTOR_OVERLAY_JS = r"""
 
   const caption = document.createElement('div');
   caption.id = 'demo-caption';
-  caption.innerHTML = '<div class="cap-head"><span class="step-tag"></span><span class="cap-title"></span></div><div class="cap-sub"></div>';
+  caption.innerHTML = '<div class="cap-title"></div><div class="cap-sub"></div>';
   document.documentElement.appendChild(caption);
 
   const speedPill = document.createElement('div');
@@ -271,7 +257,6 @@ DIRECTOR_OVERLAY_JS = r"""
         caption.classList.remove('show');
         return;
       }
-      caption.querySelector('.step-tag').textContent = step;
       caption.querySelector('.cap-title').textContent = title;
       const subEl = caption.querySelector('.cap-sub');
       subEl.textContent = subtitle || '';
@@ -669,18 +654,28 @@ def main() -> int:
 
             # -----------------------------------------------------------------
             # SHOT 2: Close-Up on 3 X-Ray Rooms -> Orthanc PACS Server
+            # Wait until PACS finishes receiving all studies before panning on!
             # -----------------------------------------------------------------
             set_caption(
                 page,
                 captions,
                 "02",
                 "Virtual X-Ray Rooms → Orthanc PACS",
-                "Three simulated ER X-ray rooms transmit real 16-bit DICOM exams over C-STORE",
+                "Three simulated ER rooms send real 16-bit DICOM exams over C-STORE",
             )
             page.evaluate(
                 "() => window.__openradDirector.focusSelectors(['#node-XRAY_ROOM_01','#node-XRAY_ROOM_03','#node-pacs'], 1.68, 1050, -30, 0)"
             )
-            sleep_page(page, 4.2)
+            # Wait for all batch studies to finish uploading into Orthanc PACS
+            wait_for_pipeline_condition(
+                page,
+                base_url,
+                lambda st: (st.get("counts") or {}).get("pacs", 0) >= batch_n,
+                timeout_sec=25,
+                poll_interval=0.45,
+            )
+            # Hold briefly so the viewer sees the full stack arrive & "3 stored" settle
+            sleep_page(page, 2.2)
             seg_start = mark("closeup_xray_pacs", seg_start, speed=1.0)
 
             # -----------------------------------------------------------------
