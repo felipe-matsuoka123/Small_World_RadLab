@@ -118,7 +118,7 @@ _medgemma_processor: Any = None
 _medgemma_load_error: str | None = None
 
 
-REPORT_SYSTEM_PROMPT = """You are an expert thoracic radiologist participating in a silent emergency-department AI evaluation.
+DEFAULT_REPORT_SYSTEM_PROMPT = """You are an expert thoracic radiologist participating in a silent emergency-department AI evaluation.
 Analyze the provided chest radiograph(s), clinical indication, and any prior signed radiology report.
 Respond ONLY with a valid JSON object matching this exact schema (no markdown fences, no extra text):
 {
@@ -138,7 +138,7 @@ Rules:
 - Coordinates are normalized [ymin, xmin, ymax, xmax] on a 0 to 1000 scale."""
 
 
-RADPEER_SYSTEM_PROMPT = """You are a senior board-certified thoracic radiologist conducting ACR RADPEER peer-review grading of a shadow AI preliminary chest X-ray report against the official signed radiologist report (ground truth).
+DEFAULT_RADPEER_SYSTEM_PROMPT = """You are a senior board-certified thoracic radiologist conducting ACR RADPEER peer-review grading of a shadow AI preliminary chest X-ray report against the official signed radiologist report (ground truth).
 Keep any internal thinking very brief (<40 words) and respond ONLY with a valid JSON object matching this exact schema (no markdown fences, no extra text):
 {
   "radpeer_score": 1 | 2 | 3,
@@ -152,6 +152,9 @@ ACR RADPEER Grading Rubric:
 - Score 1 (Concur): AI report agrees with the official report on all clinically meaningful findings (minor wording differences or stylistic variations are still Score 1).
 - Score 2 (Minor Discrepancy): Discrepancy unlikely to be clinically significant (e.g., mild atelectasis, mild cardiomegaly, minor degenerative change, or benign overcall without major management impact).
 - Score 3 (Major Discrepancy): Clinically significant miss or false positive that could alter ER management (e.g., missed or fabricated pneumothorax, moderate/large pleural effusion, focal pneumonia/consolidation, pulmonary edema, malpositioned tube/line, or calling a clearly normal chest X-ray acute pathology)."""
+
+REPORT_SYSTEM_PROMPT = DEFAULT_REPORT_SYSTEM_PROMPT
+RADPEER_SYSTEM_PROMPT = DEFAULT_RADPEER_SYSTEM_PROMPT
 
 
 def _ensure_medgemma_loaded() -> tuple[Any, Any]:
@@ -887,11 +890,53 @@ class InferenceConfigRequest(BaseModel):
     enable_thinking: bool
 
 
+class PromptConfigRequest(BaseModel):
+    report_system_prompt: str | None = None
+    radpeer_system_prompt: str | None = None
+    reset: bool = False
+
+
+def _prompts_payload() -> dict:
+    return {
+        "report_system_prompt": REPORT_SYSTEM_PROMPT,
+        "radpeer_system_prompt": RADPEER_SYSTEM_PROMPT,
+        "default_report_system_prompt": DEFAULT_REPORT_SYSTEM_PROMPT,
+        "default_radpeer_system_prompt": DEFAULT_RADPEER_SYSTEM_PROMPT,
+        "is_report_custom": REPORT_SYSTEM_PROMPT.strip() != DEFAULT_REPORT_SYSTEM_PROMPT.strip(),
+        "is_radpeer_custom": RADPEER_SYSTEM_PROMPT.strip() != DEFAULT_RADPEER_SYSTEM_PROMPT.strip(),
+    }
+
+
 @app.post("/config")
 def update_inference_config(req: InferenceConfigRequest) -> dict:
     global MEDGEMMA_ENABLE_THINKING
     MEDGEMMA_ENABLE_THINKING = bool(req.enable_thinking)
     return {"thinking_enabled": MEDGEMMA_ENABLE_THINKING}
+
+
+@app.get("/prompts")
+def get_prompts() -> dict:
+    return _prompts_payload()
+
+
+@app.post("/prompts")
+def update_prompts(req: PromptConfigRequest) -> dict:
+    global REPORT_SYSTEM_PROMPT, RADPEER_SYSTEM_PROMPT
+    if req.reset:
+        REPORT_SYSTEM_PROMPT = DEFAULT_REPORT_SYSTEM_PROMPT
+        RADPEER_SYSTEM_PROMPT = DEFAULT_RADPEER_SYSTEM_PROMPT
+        return _prompts_payload()
+    if req.report_system_prompt is not None:
+        cleaned = req.report_system_prompt.strip()
+        if not cleaned:
+            raise HTTPException(status_code=400, detail="report_system_prompt cannot be empty")
+        REPORT_SYSTEM_PROMPT = cleaned
+    if req.radpeer_system_prompt is not None:
+        cleaned = req.radpeer_system_prompt.strip()
+        if not cleaned:
+            raise HTTPException(status_code=400, detail="radpeer_system_prompt cannot be empty")
+        RADPEER_SYSTEM_PROMPT = cleaned
+    return _prompts_payload()
 
 
 @app.get("/health")
@@ -929,6 +974,10 @@ def health() -> dict:
         "mode": INFERENCE_MODE,
         "model_version": MODEL_VERSION,
         "thinking_enabled": MEDGEMMA_ENABLE_THINKING,
+        "custom_prompt": (
+            REPORT_SYSTEM_PROMPT.strip() != DEFAULT_REPORT_SYSTEM_PROMPT.strip()
+            or RADPEER_SYSTEM_PROMPT.strip() != DEFAULT_RADPEER_SYSTEM_PROMPT.strip()
+        ),
         "model_loaded": model_loaded,
         "load_error": load_err,
         "gpu": gpu_info,

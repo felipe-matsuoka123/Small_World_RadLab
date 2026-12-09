@@ -70,6 +70,12 @@ class InferenceConfigIn(BaseModel):
     enable_thinking: bool
 
 
+class PromptConfigIn(BaseModel):
+    report_system_prompt: str | None = None
+    radpeer_system_prompt: str | None = None
+    reset: bool = False
+
+
 def _insert_pipeline_event(
     study_key: str,
     stage: str,
@@ -387,6 +393,30 @@ def proxy_inference_config(req: InferenceConfigIn) -> dict:
         return r.json()
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"Failed updating inference config: {exc}")
+
+
+@app.get("/api/inference/prompts")
+def proxy_get_prompts() -> dict:
+    try:
+        r = requests.get(f"{INFERENCE_URL}/prompts", timeout=5)
+        r.raise_for_status()
+        return r.json()
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Failed fetching prompts: {exc}")
+
+
+@app.post("/api/inference/prompts")
+def proxy_update_prompts(req: PromptConfigIn) -> dict:
+    try:
+        r = requests.post(
+            f"{INFERENCE_URL}/prompts",
+            json=req.model_dump(exclude_none=True),
+            timeout=5,
+        )
+        r.raise_for_status()
+        return r.json()
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Failed updating prompts: {exc}")
 
 
 @app.post("/api/reset")
