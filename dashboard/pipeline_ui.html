@@ -6,10 +6,10 @@
 <title>OpenRad ER — Live Pipeline</title>
 <style>
   :root {
-    --bg: #070b14;
-    --surface: #0e1525;
-    --card: #141e33;
-    --border: #1e2c46;
+    --bg: #000000;
+    --surface: #0a0a0a;
+    --card: #121212;
+    --border: #242424;
     --text: #f8fafc;
     --muted: #8b9bb4;
     --cyan: #38bdf8;
@@ -89,6 +89,34 @@
     min-width: 64px; text-align: right;
     font-variant-numeric: tabular-nums;
   }
+  .think-toggle {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding-left: 10px;
+    border-left: 1px solid var(--border);
+    cursor: pointer; user-select: none;
+  }
+  .think-toggle input { display: none; }
+  .think-switch {
+    position: relative; width: 30px; height: 17px; border-radius: 999px;
+    background: #27272a; border: 1px solid #3f3f46;
+    transition: background .18s, border-color .18s;
+  }
+  .think-switch::after {
+    content: ""; position: absolute; top: 2px; left: 2px;
+    width: 11px; height: 11px; border-radius: 50%;
+    background: #a1a1aa; transition: transform .18s, background .18s;
+  }
+  .think-toggle input:checked + .think-switch {
+    background: rgba(192, 132, 252, 0.28); border-color: var(--purple);
+  }
+  .think-toggle input:checked + .think-switch::after {
+    transform: translateX(13px); background: #e9d5ff;
+  }
+  .think-lbl {
+    font-size: 12px; font-weight: 600; color: var(--muted);
+    transition: color .18s;
+  }
+  .think-toggle input:checked ~ .think-lbl { color: #e9d5ff; }
 
   .btn {
     border-radius: 8px; padding: 7px 15px; font-size: 13px; font-weight: 600;
@@ -104,10 +132,7 @@
   .stage {
     position: relative;
     flex: 1;
-    background:
-      radial-gradient(circle at 52% 46%, rgba(56,189,248,.055), transparent 55%),
-      radial-gradient(rgba(148,163,184,.1) 1px, transparent 1px);
-    background-size: 100% 100%, 28px 28px;
+    background: #000000;
     overflow: hidden;
   }
 
@@ -120,7 +145,7 @@
     height: 45%;
     border-radius: 18px;
     border: 1.5px dashed rgba(56, 189, 248, 0.36);
-    background: linear-gradient(180deg, rgba(14, 21, 37, 0.56) 0%, rgba(14, 21, 37, 0.28) 100%);
+    background: linear-gradient(180deg, rgba(16, 16, 16, 0.56) 0%, rgba(16, 16, 16, 0.28) 100%);
     box-shadow: inset 0 0 36px rgba(56, 189, 248, 0.04);
     z-index: 2;
     pointer-events: none;
@@ -151,7 +176,7 @@
   .airflow-port {
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     font-size: 10.5px; color: var(--muted);
-    background: rgba(7, 11, 20, 0.78);
+    background: rgba(0, 0, 0, 0.78);
     border: 1px solid var(--border);
     padding: 2px 9px; border-radius: 999px;
   }
@@ -176,7 +201,7 @@
   #wires {
     position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3;
   }
-  .wire-bg { fill: none; stroke: #1a2740; stroke-width: 2.2; }
+  .wire-bg { fill: none; stroke: #262626; stroke-width: 2.2; }
   .wire-flow {
     fill: none; stroke: var(--cyan); stroke-width: 2.6;
     stroke-dasharray: 6 12; stroke-linecap: round;
@@ -199,7 +224,7 @@
     font-size: 11px;
     font-weight: 600;
     color: var(--muted);
-    background: rgba(7, 11, 20, 0.92);
+    background: rgba(0, 0, 0, 0.92);
     border: 1px solid var(--border);
     padding: 4px 11px;
     border-radius: 999px;
@@ -237,7 +262,7 @@
     position: absolute;
     transform: translate(-50%, -50%);
     width: 142px;
-    background: rgba(14, 21, 37, 0.95);
+    background: rgba(16, 16, 16, 0.95);
     border: 1px solid var(--border);
     border-radius: 15px;
     padding: 15px 10px 12px 10px;
@@ -296,7 +321,7 @@
     font-weight: 700;
     letter-spacing: 0.15px;
     color: #93c5fd;
-    background: #0b1324;
+    background: #0d0d0d;
     border: 1px solid #263859;
     border-radius: 999px;
     padding: 2px 8px;
@@ -409,7 +434,7 @@
     bottom: 16px;
     width: 215px;
     max-height: 175px;
-    background: rgba(14, 21, 37, 0.92);
+    background: rgba(16, 16, 16, 0.92);
     border: 1px solid var(--border);
     border-radius: 12px;
     padding: 10px 12px;
@@ -489,7 +514,7 @@
     font-style: normal;
     color: var(--muted);
     border: 1px solid #334b73;
-    background: rgba(14, 21, 37, 0.9);
+    background: rgba(16, 16, 16, 0.9);
     cursor: help;
     flex-shrink: 0;
     transition: border-color .15s, color .15s;
@@ -506,7 +531,7 @@
     width: 220px;
     padding: 8px 10px;
     border-radius: 8px;
-    background: #0b1324;
+    background: #0d0d0d;
     border: 1px solid #2b4166;
     color: #e2e8f0;
     font-size: 11px;
@@ -532,7 +557,7 @@
   }
   .perf-chart-wrap {
     height: 100%;
-    background: rgba(7, 11, 20, 0.55);
+    background: rgba(0, 0, 0, 0.55);
     border: 1px solid var(--border);
     border-radius: 10px;
     padding: 7px 14px 6px 14px;
@@ -638,6 +663,11 @@
         <input type="range" id="batch-slider" min="1" max="10" value="3" oninput="updateSliderLabel()" />
         <span class="slider-val" id="batch-label">3 images</span>
       </div>
+      <label class="think-toggle" title="Toggle MedGemma 2 chain-of-thought reasoning">
+        <input type="checkbox" id="chk-thinking" onchange="toggleThinking()" />
+        <span class="think-switch"></span>
+        <span class="think-lbl">Thinking</span>
+      </label>
       <button class="btn btn-primary" id="btn-run" onclick="runBatch()">Run</button>
     </div>
     <button class="btn" id="btn-reset" onclick="resetLab()" title="Clear experiment studies from PACS, OHIF, and Validation Tool">Reset</button>
@@ -655,7 +685,7 @@
           <path d="M32 32 L58 32 C58 44 50 52 39 48 L32 32 Z" fill="#017CEE"/>
           <path d="M32 32 L32 58 C20 58 12 50 16 39 L32 32 Z" fill="#00AD46"/>
           <path d="M32 32 L6 32 C6 20 14 12 25 16 L32 32 Z" fill="#E43921"/>
-          <circle cx="32" cy="32" r="4.5" fill="#0e1525"/>
+          <circle cx="32" cy="32" r="4.5" fill="#000000"/>
         </svg>
         <span class="airflow-title">Apache Airflow</span>
         <span class="airflow-dag">DAG: er_cxr_triage</span>
@@ -980,6 +1010,30 @@ function thumbUrl(st) {
   return "";
 }
 
+let thinkingSynced = false;
+let thinkingUpdating = false;
+
+async function toggleThinking() {
+  const chk = document.getElementById("chk-thinking");
+  thinkingUpdating = true;
+  chk.disabled = true;
+  try {
+    const res = await fetch("/api/inference/config", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ enable_thinking: chk.checked }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      chk.checked = Boolean(data.thinking_enabled);
+      thinkingSynced = true;
+    }
+  } finally {
+    chk.disabled = false;
+    thinkingUpdating = false;
+  }
+}
+
 async function runBatch() {
   const btn = document.getElementById("btn-run");
   const count = Number(document.getElementById("batch-slider").value || 1);
@@ -1300,6 +1354,14 @@ async function poll() {
     updatePackets(pData.studies || []);
     updateCompletedCard(rows);
     updatePerformanceChart(rows, pData.gpu_health);
+
+    if (!thinkingUpdating && pData.gpu_health && typeof pData.gpu_health.thinking_enabled === "boolean") {
+      const chk = document.getElementById("chk-thinking");
+      if (!thinkingSynced || chk.checked !== pData.gpu_health.thinking_enabled) {
+        chk.checked = pData.gpu_health.thinking_enabled;
+        thinkingSynced = true;
+      }
+    }
   } catch (e) { console.error(e); }
 }
 

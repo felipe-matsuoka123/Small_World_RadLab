@@ -19,8 +19,11 @@ import json
 import os
 import random
 import re
+import subprocess
 import threading
 import time
+import urllib.error
+import urllib.request
 from typing import Any
 
 from fastapi import FastAPI, HTTPException
@@ -29,13 +32,17 @@ from pydantic import BaseModel, Field
 
 INFERENCE_MODE = os.getenv("INFERENCE_MODE", "mock").lower()
 MEDGEMMA_MODEL_ID = os.getenv("MEDGEMMA_MODEL_ID", "google/medgemma-2-E4B-it")
+LLAMACPP_URL = os.getenv("LLAMACPP_URL", "http://llama-server:8080").rstrip("/")
 MODEL_VERSION = os.getenv(
     "MODEL_VERSION",
-    f"{MEDGEMMA_MODEL_ID}-4bit" if INFERENCE_MODE == "medgemma" else "mock-shadow-report-v1",
+    f"{MEDGEMMA_MODEL_ID}-4bit" if INFERENCE_MODE == "medgemma" else (
+        "medgemma-2-E4B-it-Q4_K_M-llamacpp" if INFERENCE_MODE in ("llamacpp", "openai_compat") else "mock-shadow-report-v1"
+    ),
 )
 MEDGEMMA_MAX_NEW_TOKENS = int(os.getenv("MEDGEMMA_MAX_NEW_TOKENS", "1024"))
 MEDGEMMA_GRADER_MAX_TOKENS = int(os.getenv("MEDGEMMA_GRADER_MAX_TOKENS", "768"))
 MEDGEMMA_IMAGE_MAX_DIM = int(os.getenv("MEDGEMMA_IMAGE_MAX_DIM", "896"))
+MEDGEMMA_ENABLE_THINKING = os.getenv("MEDGEMMA_ENABLE_THINKING", "false").lower() == "true"
 PRELOAD_MODEL = os.getenv("PRELOAD_MODEL", "false").lower() == "true"
 
 app = FastAPI(title="OpenRad Shadow AI & ACR RADPEER Service", version="0.5.0")
@@ -275,16 +282,19 @@ def _strip_medgemma_thought(raw_text: str) -> str:
         text = text.split("<unused95>", 1)[1]
     else:
         text = re.sub(r"<unused94>\s*thought\b.*?(?=\{|\Z)", "", text, flags=re.DOTALL | re.IGNORECASE)
+    # Remove trailing turn/EOS special tokens preserved when decoding with skip_special_tokens=False
+    text = re.sub(r"(?:<turn\|>|<\|turn>|<end_of_turn>|<eos>|<pad>|<bos>)+", "", text)
     return text.strip()
 
 
-def _format_chat_prompt(processor: Any, messages: list[dict], json_prefix: str) -> str:
+def _format_chat_prompt(processor: Any, messages: list[dict], json_prefix: str) -> tuple[str, str]:
+    use_prefix = "" if MEDGEMMA_ENABLE_THINKING else json_prefix
     try:
         base = processor.apply_chat_template(
             messages,
             add_generation_prompt=True,
             tokenize=False,
-            enable_thinking=False,
+            enable_thinking=MEDGEMMA_ENABLE_THINKING,
         )
     except TypeError:
         base = processor.apply_chat_template(
@@ -292,7 +302,7 @@ def _format_chat_prompt(processor: Any, messages: list[dict], json_prefix: str) 
             add_generation_prompt=True,
             tokenize=False,
         )
-    return base + json_prefix
+    return base + use_prefix, use_prefix
 
 
 def _extract_json_dict(raw_text: str) -> dict | None:
@@ -377,11 +387,19 @@ def _extract_json_string_field(text: str, field: str) -> str:
         return m.group(1).replace("\\n", "\n").replace('\\"', '"').strip()
 
 
+def _stringify_report_field(val: Any) -> str:
+    if isinstance(val, list):
+        return "\n".join(str(x).strip() for x in val if str(x).strip()).strip()
+    if isinstance(val, dict):
+        return "\n".join(f"{k}: {v}" for k, v in val.items() if str(v).strip()).strip()
+    return str(val or "").strip()
+
+
 def _parse_medgemma_report(raw_text: str) -> dict:
     parsed = _extract_json_dict(raw_text)
     if parsed:
-        findings = str(parsed.get("findings") or "").strip()
-        impression = str(parsed.get("impression") or "").strip()
+        findings = _stringify_report_field(parsed.get("findings"))
+        impression = _stringify_report_field(parsed.get("impression"))
         if findings or impression:
             return {
                 "detections": _sanitize_detections(parsed.get("detections")),
@@ -506,8 +524,7 @@ def _run_medgemma_report(req: AnalyzeCXRRequest, images: list[Image.Image]) -> A
     ]
 
     with _medgemma_lock:
-        json_prefix = '{\n  "findings": "'
-        prompt_str = _format_chat_prompt(processor, messages, json_prefix)
+        prompt_str, used_prefix = _format_chat_prompt(processor, messages, '{\n  "findings": "')
         inputs = processor(
             text=prompt_str,
             images=resized,
@@ -526,7 +543,7 @@ def _run_medgemma_report(req: AnalyzeCXRRequest, images: list[Image.Image]) -> A
             )
             generated_ids = generation[0][input_len:]
 
-        raw_text = json_prefix + processor.decode(generated_ids, skip_special_tokens=True)
+        raw_text = used_prefix + processor.decode(generated_ids, skip_special_tokens=False)
         del inputs, generation, generated_ids
         torch.cuda.empty_cache()
 
@@ -564,8 +581,7 @@ def _run_medgemma_radpeer_grade(req: GradeRadpeerRequest) -> GradeRadpeerRespons
     ]
 
     with _medgemma_lock:
-        json_prefix = '{\n  "radpeer_score": '
-        prompt_str = _format_chat_prompt(processor, messages, json_prefix)
+        prompt_str, used_prefix = _format_chat_prompt(processor, messages, '{\n  "radpeer_score": ')
         inputs = processor(
             text=prompt_str,
             return_tensors="pt",
@@ -580,7 +596,7 @@ def _run_medgemma_radpeer_grade(req: GradeRadpeerRequest) -> GradeRadpeerRespons
             )
             generated_ids = generation[0][input_len:]
 
-        raw_text = json_prefix + processor.decode(generated_ids, skip_special_tokens=True)
+        raw_text = used_prefix + processor.decode(generated_ids, skip_special_tokens=False)
         del inputs, generation, generated_ids
         torch.cuda.empty_cache()
 
@@ -596,6 +612,115 @@ def _run_medgemma_radpeer_grade(req: GradeRadpeerRequest) -> GradeRadpeerRespons
         grader_version=f"{MODEL_VERSION}-radpeer-judge",
         grading_ms=int((time.perf_counter() - t0) * 1000),
     )
+
+
+# ---------------------------------------------------------------------------
+# llama.cpp / OpenAI-Compatible Multimodal Backend (Fast CUDA GGUF + Thinking)
+# ---------------------------------------------------------------------------
+def _encode_resized_png_b64(img: Image.Image) -> str:
+    copy_im = img.copy()
+    copy_im.thumbnail((MEDGEMMA_IMAGE_MAX_DIM, MEDGEMMA_IMAGE_MAX_DIM), Image.Resampling.LANCZOS)
+    buf = io.BytesIO()
+    copy_im.save(buf, format="PNG")
+    return base64.b64encode(buf.getvalue()).decode("ascii")
+
+
+def _llamacpp_chat(messages: list[dict], max_tokens: int) -> str:
+    body: dict[str, Any] = {
+        "model": MODEL_VERSION,
+        "messages": messages,
+        "max_tokens": max_tokens,
+        "temperature": 0.0,
+        "repeat_penalty": 1.1,
+        "chat_template_kwargs": {"enable_thinking": MEDGEMMA_ENABLE_THINKING},
+    }
+    req = urllib.request.Request(
+        f"{LLAMACPP_URL}/v1/chat/completions",
+        data=json.dumps(body).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+    )
+    with urllib.request.urlopen(req, timeout=300) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+    msg = (data.get("choices") or [{}])[0].get("message") or {}
+    content = (msg.get("content") or "").strip()
+    if not content and msg.get("reasoning_content"):
+        # Fallback if a very long thought still ran out of max_tokens
+        content = str(msg["reasoning_content"])
+    return content
+
+
+def _run_llamacpp_report(req: AnalyzeCXRRequest, images: list[Image.Image]) -> AnalyzeCXRResponse:
+    t0 = time.perf_counter()
+    prompt_text = _build_clinical_prompt(req, min(2, len(images)))
+    user_parts: list[dict[str, Any]] = [
+        {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{_encode_resized_png_b64(im)}"}}
+        for im in images[:2]
+    ]
+    user_parts.append({"type": "text", "text": prompt_text})
+
+    messages = [
+        {"role": "system", "content": REPORT_SYSTEM_PROMPT},
+        {"role": "user", "content": user_parts},
+    ]
+    raw_text = _llamacpp_chat(messages, max_tokens=MEDGEMMA_MAX_NEW_TOKENS)
+    parsed = _parse_medgemma_report(raw_text)
+    return AnalyzeCXRResponse(
+        model_version=MODEL_VERSION,
+        detections=parsed["detections"],
+        findings=parsed["findings"],
+        impression=parsed["impression"],
+        inference_ms=int((time.perf_counter() - t0) * 1000),
+    )
+
+
+def _run_llamacpp_radpeer_grade(req: GradeRadpeerRequest) -> GradeRadpeerResponse:
+    t0 = time.perf_counter()
+    user_prompt = (
+        f"Clinical Indication: {req.indication or 'Not provided'}\n\n"
+        f"=== OFFICIAL SIGNED RADIOLOGIST REPORT (GROUND TRUTH) ===\n"
+        f"Findings: {req.radiologist_findings or 'N/A'}\n"
+        f"Impression: {req.radiologist_impression or 'N/A'}\n\n"
+        f"=== SHADOW AI REPORT (BEING EVALUATED) ===\n"
+        f"Findings: {req.ai_findings or 'N/A'}\n"
+        f"Impression: {req.ai_impression or 'N/A'}\n\n"
+        f"Assign the ACR RADPEER score (1, 2, or 3) and list clinical agreements, missed findings, and overcalls in JSON."
+    )
+    messages = [
+        {"role": "system", "content": RADPEER_SYSTEM_PROMPT},
+        {"role": "user", "content": user_prompt},
+    ]
+    raw_text = _llamacpp_chat(messages, max_tokens=MEDGEMMA_GRADER_MAX_TOKENS)
+    parsed = _parse_radpeer_output(raw_text)
+    score = parsed["radpeer_score"]
+    return GradeRadpeerResponse(
+        radpeer_score=score,
+        radpeer_label=RADPEER_LABELS[score],
+        agreements=parsed["agreements"],
+        missed_by_ai=parsed["missed_by_ai"],
+        overcalled_by_ai=parsed["overcalled_by_ai"],
+        rationale=parsed["rationale"],
+        grader_version=f"{MODEL_VERSION}-radpeer-judge",
+        grading_ms=int((time.perf_counter() - t0) * 1000),
+    )
+
+
+def _query_nvidia_smi() -> dict[str, Any]:
+    try:
+        out = subprocess.check_output(
+            ["nvidia-smi", "--query-gpu=name,memory.used,memory.total", "--format=csv,noheader,nounits"],
+            stderr=subprocess.DEVNULL,
+            timeout=2,
+            text=True,
+        ).strip().splitlines()[0]
+        name, used_mib, total_mib = [p.strip() for p in out.split(",")]
+        return {
+            "cuda_available": True,
+            "gpu_name": name,
+            "vram_allocated_gb": round(float(used_mib) / 1024.0, 2),
+            "vram_total_gb": round(float(total_mib) / 1024.0, 2),
+        }
+    except Exception:
+        return {"cuda_available": False}
 
 
 # ---------------------------------------------------------------------------
@@ -758,9 +883,23 @@ def _maybe_preload() -> None:
         threading.Thread(target=_ensure_medgemma_loaded, daemon=True).start()
 
 
+class InferenceConfigRequest(BaseModel):
+    enable_thinking: bool
+
+
+@app.post("/config")
+def update_inference_config(req: InferenceConfigRequest) -> dict:
+    global MEDGEMMA_ENABLE_THINKING
+    MEDGEMMA_ENABLE_THINKING = bool(req.enable_thinking)
+    return {"thinking_enabled": MEDGEMMA_ENABLE_THINKING}
+
+
 @app.get("/health")
 def health() -> dict:
     gpu_info: dict[str, Any] = {"cuda_available": False}
+    model_loaded = _medgemma_model is not None
+    load_err = _medgemma_load_error
+
     if INFERENCE_MODE == "medgemma":
         try:
             import torch
@@ -774,13 +913,24 @@ def health() -> dict:
                 }
         except Exception as exc:
             gpu_info = {"cuda_available": False, "error": str(exc)}
+    elif INFERENCE_MODE in ("llamacpp", "openai_compat"):
+        gpu_info = _query_nvidia_smi()
+        try:
+            with urllib.request.urlopen(f"{LLAMACPP_URL}/health", timeout=2) as r:
+                h = json.loads(r.read().decode("utf-8"))
+                model_loaded = r.status == 200 and h.get("status") == "ok"
+                load_err = None if model_loaded else str(h)
+        except Exception as exc:
+            model_loaded = False
+            load_err = str(exc)
 
     return {
         "status": "ok",
         "mode": INFERENCE_MODE,
         "model_version": MODEL_VERSION,
-        "model_loaded": _medgemma_model is not None,
-        "load_error": _medgemma_load_error,
+        "thinking_enabled": MEDGEMMA_ENABLE_THINKING,
+        "model_loaded": model_loaded,
+        "load_error": load_err,
         "gpu": gpu_info,
     }
 
@@ -795,6 +945,11 @@ def analyze_cxr(req: AnalyzeCXRRequest) -> AnalyzeCXRResponse:
             return _run_medgemma_report(req, images)
         except Exception as exc:
             raise HTTPException(status_code=500, detail=f"MedGemma report generation failed: {exc}")
+    if INFERENCE_MODE in ("llamacpp", "openai_compat"):
+        try:
+            return _run_llamacpp_report(req, images)
+        except Exception as exc:
+            raise HTTPException(status_code=500, detail=f"llama.cpp report generation failed: {exc}")
     raise HTTPException(status_code=501, detail=f"Unsupported INFERENCE_MODE='{INFERENCE_MODE}'")
 
 
@@ -807,4 +962,9 @@ def grade_radpeer(req: GradeRadpeerRequest) -> GradeRadpeerResponse:
             return _run_medgemma_radpeer_grade(req)
         except Exception as exc:
             raise HTTPException(status_code=500, detail=f"MedGemma RADPEER grading failed: {exc}")
+    if INFERENCE_MODE in ("llamacpp", "openai_compat"):
+        try:
+            return _run_llamacpp_radpeer_grade(req)
+        except Exception as exc:
+            raise HTTPException(status_code=500, detail=f"llama.cpp RADPEER grading failed: {exc}")
     raise HTTPException(status_code=501, detail=f"Unsupported INFERENCE_MODE='{INFERENCE_MODE}'")

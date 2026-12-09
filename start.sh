@@ -5,7 +5,8 @@ set -euo pipefail
 # Usage:
 #   ./start.sh          (default: CPU mock mode — works on any laptop, no GPU or HF_TOKEN needed)
 #   ./start.sh mock     (CPU mock mode)
-#   ./start.sh gpu      (Local NVIDIA GPU mode with google/medgemma-2-E4B-it 4-bit NF4)
+#   ./start.sh llama    (Fast CUDA GGUF via llama.cpp + MedGemma 2 E4B + full Thinking mode)
+#   ./start.sh gpu      (PyTorch Transformers + 4-bit NF4 MedGemma 2 E4B)
 
 cd "$(dirname "$0")"
 MODE="${1:-mock}"
@@ -16,8 +17,11 @@ if [ ! -f data/er_cohort/cohort_manifest.json ]; then
   python3 scripts/generate_demo_cohort.py
 fi
 
-# 2. Launch Docker Compose in mock or GPU mode
-if [ "$MODE" = "gpu" ]; then
+# 2. Launch Docker Compose in mock, llama.cpp (fast GGUF CUDA), or PyTorch GPU mode
+if [ "$MODE" = "llama" ] || [ "$MODE" = "llamacpp" ]; then
+  echo "Starting OpenRad ER in Fast llama.cpp CUDA Mode (MedGemma 2 E4B GGUF + Thinking)..."
+  docker compose -f docker-compose.yml -f docker-compose.llamacpp.yml up -d --build
+elif [ "$MODE" = "gpu" ]; then
   if [ ! -f .env ]; then
     cp .env.example .env
     echo "Created .env from .env.example."

@@ -65,6 +65,10 @@ class BatchRequest(BaseModel):
     rooms: list[str] = ["XRAY_ROOM_01", "XRAY_ROOM_02", "XRAY_ROOM_03"]
 
 
+class InferenceConfigIn(BaseModel):
+    enable_thinking: bool
+
+
 def _insert_pipeline_event(
     study_key: str,
     stage: str,
@@ -368,6 +372,20 @@ def get_pipeline_state() -> dict:
         pass
 
     return {"studies": studies_list, "events": events, "counts": counts, "gpu_health": gpu_health}
+
+
+@app.post("/api/inference/config")
+def proxy_inference_config(req: InferenceConfigIn) -> dict:
+    try:
+        r = requests.post(
+            f"{INFERENCE_URL}/config",
+            json={"enable_thinking": req.enable_thinking},
+            timeout=5,
+        )
+        r.raise_for_status()
+        return r.json()
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Failed updating inference config: {exc}")
 
 
 @app.post("/api/reset")

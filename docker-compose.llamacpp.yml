@@ -1,0 +1,67 @@
+# Fast CUDA GGUF overlay using official llama.cpp server + MedGemma 2 E4B GGUF
+# Runs 100% on an 8 GB NVIDIA GPU (~50-75 tok/s) with full thinking mode & 3072-token cap!
+#
+# Usage:
+#   docker compose -f docker-compose.yml -f docker-compose.llamacpp.yml up -d --build
+
+services:
+  llama-server:
+    image: ghcr.io/ggml-org/llama.cpp:server-cuda
+    container_name: openrad-llama
+    restart: unless-stopped
+    ports:
+      - "8082:8080"
+    environment:
+      HF_TOKEN: ${HF_TOKEN:-}
+      LLAMA_CACHE: /cache/llama
+    volumes:
+      - llama-cache:/cache/llama
+    command:
+      - -hf
+      - ${LLAMA_HF_REPO:-ggml-org/medgemma-2-E4B-it-GGUF:Q4_K_M}
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8080"
+      - -ngl
+      - "99"
+      - -c
+      - "8192"
+      - -fa
+      - "on"
+      - -ctk
+      - q8_0
+      - -ctv
+      - q8_0
+      - --jinja
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    networks:
+      - pacs-net
+
+  inference:
+    depends_on:
+      - llama-server
+    environment:
+      INFERENCE_MODE: llamacpp
+      LLAMACPP_URL: http://llama-server:8080
+      MODEL_VERSION: ${LLAMA_MODEL_VERSION:-medgemma-2-E4B-it-Q4_K_M-llamacpp}
+      MEDGEMMA_MAX_NEW_TOKENS: ${LLAMA_MAX_TOKENS:-3072}
+      MEDGEMMA_GRADER_MAX_TOKENS: ${LLAMA_GRADER_MAX_TOKENS:-2048}
+      MEDGEMMA_IMAGE_MAX_DIM: ${MEDGEMMA_IMAGE_MAX_DIM:-896}
+      MEDGEMMA_ENABLE_THINKING: ${LLAMA_ENABLE_THINKING:-true}
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+volumes:
+  llama-cache:
