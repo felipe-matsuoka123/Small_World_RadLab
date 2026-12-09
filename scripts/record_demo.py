@@ -84,23 +84,22 @@ DIRECTOR_OVERLAY_JS = r"""
     #demo-caption {
       position: fixed;
       left: 50%;
-      bottom: 24px;
-      transform: translateX(-50%) translateY(12px);
-      display: inline-flex;
+      bottom: 26px;
+      transform: translateX(-50%) translateY(14px);
+      display: flex;
+      flex-direction: column;
       align-items: center;
-      gap: 10px;
-      padding: 9px 16px;
-      border-radius: 999px;
-      background: rgba(10, 10, 12, 0.92);
-      border: 1px solid rgba(56, 189, 248, 0.42);
-      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.82), 0 0 22px rgba(56, 189, 248, 0.16);
-      backdrop-filter: blur(10px);
-      color: #f4f4f5;
+      gap: 4px;
+      padding: 14px 26px;
+      max-width: 1160px;
+      border-radius: 16px;
+      background: rgba(8, 8, 10, 0.94);
+      border: 1.5px solid rgba(56, 189, 248, 0.48);
+      box-shadow: 0 16px 44px rgba(0, 0, 0, 0.88), 0 0 28px rgba(56, 189, 248, 0.18);
+      backdrop-filter: blur(12px);
+      color: #ffffff;
       font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
-      font-size: 14px;
-      font-weight: 600;
-      letter-spacing: -0.1px;
-      white-space: nowrap;
+      text-align: center;
       pointer-events: none;
       z-index: 2147483647;
       opacity: 0;
@@ -112,30 +111,48 @@ DIRECTOR_OVERLAY_JS = r"""
     }
     #demo-caption.top {
       bottom: auto;
-      top: 66px;
+      top: 70px;
+    }
+    #demo-caption .cap-head {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
     }
     #demo-caption .step-tag {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 11px;
-      font-weight: 700;
+      font-size: 13px;
+      font-weight: 800;
       color: #7dd3fc;
-      background: rgba(56, 189, 248, 0.16);
-      border: 1px solid rgba(56, 189, 248, 0.4);
+      background: rgba(56, 189, 248, 0.18);
+      border: 1px solid rgba(56, 189, 248, 0.48);
       border-radius: 999px;
-      padding: 2px 8px;
+      padding: 2px 10px;
+    }
+    #demo-caption .cap-title {
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: -0.25px;
+      color: #ffffff;
+      line-height: 1.2;
+    }
+    #demo-caption .cap-sub {
+      font-size: 16px;
+      font-weight: 500;
+      color: #cbd5e1;
+      line-height: 1.3;
     }
     #demo-speed-pill {
       position: fixed;
-      right: 22px;
-      top: 66px;
-      padding: 4px 10px;
+      right: 24px;
+      top: 70px;
+      padding: 6px 14px;
       border-radius: 999px;
-      background: rgba(10, 10, 12, 0.90);
-      border: 1px solid rgba(251, 191, 36, 0.55);
+      background: rgba(10, 10, 12, 0.92);
+      border: 1.5px solid rgba(251, 191, 36, 0.6);
       color: #fde68a;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 11.5px;
-      font-weight: 700;
+      font-size: 14px;
+      font-weight: 800;
       z-index: 2147483647;
       pointer-events: none;
       opacity: 0;
@@ -151,7 +168,7 @@ DIRECTOR_OVERLAY_JS = r"""
 
   const caption = document.createElement('div');
   caption.id = 'demo-caption';
-  caption.innerHTML = '<span class="step-tag"></span><span class="cap-txt"></span>';
+  caption.innerHTML = '<div class="cap-head"><span class="step-tag"></span><span class="cap-title"></span></div><div class="cap-sub"></div>';
   document.documentElement.appendChild(caption);
 
   const speedPill = document.createElement('div');
@@ -249,13 +266,16 @@ DIRECTOR_OVERLAY_JS = r"""
       setTimeout(() => rip.remove(), 600);
     },
 
-    setCaption(step, text, position = 'bottom') {
-      if (!text) {
+    setCaption(step, title, subtitle = '', position = 'bottom') {
+      if (!title) {
         caption.classList.remove('show');
         return;
       }
       caption.querySelector('.step-tag').textContent = step;
-      caption.querySelector('.cap-txt').textContent = text;
+      caption.querySelector('.cap-title').textContent = title;
+      const subEl = caption.querySelector('.cap-sub');
+      subEl.textContent = subtitle || '';
+      subEl.style.display = subtitle ? 'block' : 'none';
       caption.classList.toggle('top', position === 'top');
       caption.classList.add('show');
     },
@@ -358,13 +378,20 @@ def ensure_director(page: Page) -> None:
     page.evaluate(DIRECTOR_OVERLAY_JS)
 
 
-def set_caption(page: Page, enabled: bool, step: str, text: str, position: str = "bottom") -> None:
+def set_caption(
+    page: Page,
+    enabled: bool,
+    step: str,
+    title: str,
+    subtitle: str = "",
+    position: str = "bottom",
+) -> None:
     if not enabled:
         return
     ensure_director(page)
     page.evaluate(
-        "([s, t, p]) => window.__openradDirector.setCaption(s, t, p)",
-        [step, text, position],
+        "([s, t, sub, p]) => window.__openradDirector.setCaption(s, t, sub, p)",
+        [step, title, subtitle, position],
     )
 
 
@@ -617,7 +644,13 @@ def main() -> int:
             # SHOT 1: Establishing Wide Shot + Launch Batch
             # -----------------------------------------------------------------
             seg_start = rec.now()
-            set_caption(page, captions, "01", f"OpenRad ER — Launching {batch_n} Real 16-bit DICOM Chest X-Rays")
+            set_caption(
+                page,
+                captions,
+                "01",
+                "OpenRad ER — Local Shadow AI Pipeline",
+                f"Launching {batch_n} virtual ER chest X-rays through a local PACS and AI lab",
+            )
             sleep_page(page, 1.3)
 
             page.evaluate(
@@ -637,7 +670,13 @@ def main() -> int:
             # -----------------------------------------------------------------
             # SHOT 2: Close-Up on 3 X-Ray Rooms -> Orthanc PACS Server
             # -----------------------------------------------------------------
-            set_caption(page, captions, "02", "DICOM C-STORE from Virtual X-Ray Rooms into Orthanc PACS")
+            set_caption(
+                page,
+                captions,
+                "02",
+                "Virtual X-Ray Rooms → Orthanc PACS",
+                "Three simulated ER X-ray rooms transmit real 16-bit DICOM exams over C-STORE",
+            )
             page.evaluate(
                 "() => window.__openradDirector.focusSelectors(['#node-XRAY_ROOM_01','#node-XRAY_ROOM_03','#node-pacs'], 1.68, 1050, -30, 0)"
             )
@@ -647,7 +686,14 @@ def main() -> int:
             # -----------------------------------------------------------------
             # SHOT 3: Close-Up on Apache Airflow + Deck Queue + MedGemma GPU
             # -----------------------------------------------------------------
-            set_caption(page, captions, "03", "Apache Airflow Orchestrates De-ID, GPU Queue & MedGemma 2 E4B", "top")
+            set_caption(
+                page,
+                captions,
+                "03",
+                "Apache Airflow + Local GPU Queue",
+                "Airflow fetches, de-identifies, and queues each exam for local MedGemma 2 E4B",
+                position="top",
+            )
             page.evaluate(
                 "() => window.__openradDirector.focusSelectors(['#node-download','#node-gpu','#node-ai-report'], 1.72, 1100, 0, -20)"
             )
@@ -669,7 +715,13 @@ def main() -> int:
             # SHOT 4: Live MedGemma System Prompt Editor Highlight
             # -----------------------------------------------------------------
             page.evaluate("() => window.__openradDirector.resetCamera(850)")
-            set_caption(page, captions, "04", "Inspect & Edit MedGemma System Prompts Live")
+            set_caption(
+                page,
+                captions,
+                "04",
+                "Live Editable MedGemma System Prompt",
+                "Inspect or customize the reporting and ACR RADPEER prompts without restarting",
+            )
             sleep_page(page, 0.95)
             smooth_click(page, "#btn-prompt", pause_before=0.55)
             page.evaluate("() => window.__openradDirector.hideCursor()")
@@ -685,7 +737,14 @@ def main() -> int:
             # -----------------------------------------------------------------
             # SHOT 5: Backward Pass (STOW-RS) + Convergence + Performance Dock
             # -----------------------------------------------------------------
-            set_caption(page, captions, "05", "AI Overlays Saved to PACS & Graded via ACR RADPEER", "top")
+            set_caption(
+                page,
+                captions,
+                "05",
+                "Shadow AI Overlays Saved Back to PACS",
+                "AI findings return via STOW-RS and converge with the regular radiologist workflow",
+                position="top",
+            )
             set_speed_badge(page, "3×")
             wait_for_pipeline_condition(
                 page,
@@ -699,7 +758,14 @@ def main() -> int:
             sleep_page(page, 1.4)
             seg_start = mark("completed_wide", seg_start, speed=1.0)
 
-            set_caption(page, captions, "06", "Live GPU Telemetry — Latency, Turnaround & VRAM per Study", "top")
+            set_caption(
+                page,
+                captions,
+                "06",
+                "Live GPU Performance Telemetry",
+                "Real-time inference latency, total turnaround time, throughput, and VRAM usage",
+                position="top",
+            )
             page.evaluate(
                 "() => window.__openradDirector.focusPoint(0.24, 0.95, 1.55, 1000)"
             )
@@ -711,11 +777,23 @@ def main() -> int:
             # -----------------------------------------------------------------
             # SHOT 6: Quick Peek at Embedded Orthanc PACS
             # -----------------------------------------------------------------
-            set_caption(page, captions, "07", "Real Orthanc PACS Server — DICOM Studies & AI Overlay Series")
+            set_caption(
+                page,
+                captions,
+                "07",
+                "Embedded Orthanc PACS Server",
+                "All clinical studies, prior exams, and AI overlay series live inside standard DICOM storage",
+            )
             smooth_click(page, "#node-pacs a.node-link", pause_before=0.55)
             page.wait_for_load_state("networkidle")
             ensure_director(page)
-            set_caption(page, captions, "07", "Real Orthanc PACS Server — DICOM Studies & AI Overlay Series")
+            set_caption(
+                page,
+                captions,
+                "07",
+                "Embedded Orthanc PACS Server",
+                "All clinical studies, prior exams, and AI overlay series live inside standard DICOM storage",
+            )
             sleep_page(page, 3.2)
             smooth_click(page, "header a.btn", pause_before=0.5)
             page.wait_for_load_state("networkidle")
@@ -726,11 +804,23 @@ def main() -> int:
             # -----------------------------------------------------------------
             # SHOT 7: Climax — Validation Tool (Live OHIF v3 + ACR RADPEER)
             # -----------------------------------------------------------------
-            set_caption(page, captions, "08", "Validation Tool — Live OHIF v3 Viewer & ACR RADPEER Review")
+            set_caption(
+                page,
+                captions,
+                "08",
+                "Validation Tool — Live OHIF v3 & ACR RADPEER",
+                "Review the 16-bit study in OHIF alongside human vs. AI reports and discrepancy tags",
+            )
             smooth_click(page, "#node-radpeer a.node-link", pause_before=0.55)
             page.wait_for_load_state("networkidle")
             ensure_director(page)
-            set_caption(page, captions, "08", "Validation Tool — Live OHIF v3 Viewer & ACR RADPEER Review")
+            set_caption(
+                page,
+                captions,
+                "08",
+                "Validation Tool — Live OHIF v3 & ACR RADPEER",
+                "Review the 16-bit study in OHIF alongside human vs. AI reports and discrepancy tags",
+            )
             # Wait for OHIF v3 iframe to render & dismiss first-run tour/disclaimer popups
             sleep_page(page, 3.5)
             try:
