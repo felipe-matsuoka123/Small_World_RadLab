@@ -339,21 +339,26 @@
   .pkt {
     position: absolute;
     width: 60px;
-    background: #090e1a;
+    background: #0a0a0a;
     border: 2px solid var(--cyan);
     border-radius: 9px;
     padding: 3px;
-    box-shadow: 0 10px 24px rgba(0,0,0,.65), 0 0 16px rgba(56,189,248,.4);
-    transform: translate(-50%, -50%);
-    transition: left 0.85s cubic-bezier(.22,1,.36,1), top 0.85s cubic-bezier(.22,1,.36,1), border-color .3s, transform 0.55s ease, opacity 0.55s ease;
+    box-shadow: 0 10px 24px rgba(0,0,0,.78), 0 0 14px rgba(56,189,248,.35);
+    transform: translate(calc(-50% + var(--deck-x, 0px)), calc(-50% + var(--deck-y, 0px))) rotate(var(--deck-rot, 0deg));
+    transform-origin: 50% 82%;
+    transition: left 0.85s cubic-bezier(.22,1,.36,1), top 0.85s cubic-bezier(.22,1,.36,1), border-color .3s, transform 0.65s cubic-bezier(.22,1,.36,1), opacity 0.55s ease;
     pointer-events: auto;
     cursor: pointer;
+  }
+  .pkt:hover {
+    z-index: 30 !important;
+    transform: translate(calc(-50% + var(--deck-x, 0px)), calc(-50% + var(--deck-y, 0px) - 6px)) rotate(0deg) scale(1.08);
   }
   .pkt.rp-1 { border-color: var(--green); box-shadow: 0 0 20px rgba(52,211,153,.55); }
   .pkt.rp-2 { border-color: var(--amber); box-shadow: 0 0 20px rgba(251,191,36,.55); }
   .pkt.rp-3 { border-color: var(--red); box-shadow: 0 0 20px rgba(248,113,113,.6); }
   .pkt.absorbed {
-    transform: translate(-50%, -50%) scale(0.45);
+    transform: translate(-50%, -50%) scale(0.45) !important;
     opacity: 0;
     pointer-events: none;
   }
@@ -902,9 +907,9 @@ const ROOM_POS = {
 const STAGE_POS = {
   ACQUIRED:        (aet) => ROOM_POS[normalizeRoom(aet)],
   PACS_STABLE:     () => ({ x: 23.5, y: 49 }),
-  VALIDATING:      () => ({ x: 40, y: 60 }),
-  DEIDENTIFYING:   () => ({ x: 40, y: 63 }),
-  GPU_QUEUED:      (_, q) => ({ x: 48, y: 62 - Math.min(q, 2) * 3 }),
+  VALIDATING:      () => ({ x: 40, y: 62 }),
+  DEIDENTIFYING:   () => ({ x: 40, y: 62 }),
+  GPU_QUEUED:      () => ({ x: 48, y: 62 }),
   GPU_RUNNING:     () => ({ x: 56, y: 62 }),
   GPU_DONE:        () => ({ x: 64, y: 62 }),
   RENDERING_BOXES: () => ({ x: 72, y: 62 }),
@@ -1148,7 +1153,9 @@ function updatePackets(studies) {
     if (!keys.has(k)) { el.remove(); packetEls.delete(k); }
   }
 
-  let qIdx = 0;
+  // Filter active cards and group by target node coordinate so co-located cards fan like a deck
+  const activeItems = [];
+  const deckGroups = new Map();
 
   visible.forEach(st => {
     const isFinished = st.stage === "RADPEER_GRADED";
@@ -1158,6 +1165,17 @@ function updatePackets(studies) {
       return;
     }
 
+    const posFn = STAGE_POS[st.stage] || STAGE_POS.SHADOW_READY;
+    const pos = posFn(st.source_aet, 0);
+    const slotKey = `${Math.round(pos.x)}_${Math.round(pos.y)}`;
+    if (!deckGroups.has(slotKey)) deckGroups.set(slotKey, []);
+    const group = deckGroups.get(slotKey);
+    const deckIdx = group.length;
+    group.push(st.study_key);
+    activeItems.push({ st, pos, slotKey, deckIdx, isFinished });
+  });
+
+  activeItems.forEach(({ st, pos, slotKey, deckIdx, isFinished }) => {
     let el = packetEls.get(st.study_key);
     if (!el) {
       el = document.createElement("div");
@@ -1171,8 +1189,13 @@ function updatePackets(studies) {
       packetEls.set(st.study_key, el);
     }
 
-    const posFn = STAGE_POS[st.stage] || STAGE_POS.SHADOW_READY;
-    const pos = (st.stage === "GPU_QUEUED") ? posFn(st.source_aet, qIdx++) : posFn(st.source_aet, 0);
+    const groupSize = deckGroups.get(slotKey).length;
+    const clampedTotal = Math.min(groupSize, 5);
+    const clampedIdx = Math.min(deckIdx, clampedTotal - 1);
+    const offset = groupSize > 1 ? clampedIdx - (clampedTotal - 1) / 2 : 0;
+    const deckX = offset * 9;
+    const deckY = Math.abs(offset) * 2.5 - clampedIdx * 1.5;
+    const deckRot = offset * 8;
 
     el.classList.remove("rp-1", "rp-2", "rp-3");
     if (st.radpeer_score) el.classList.add(`rp-${st.radpeer_score}`);
@@ -1190,6 +1213,10 @@ function updatePackets(studies) {
     requestAnimationFrame(() => {
       el.style.left = `${pos.x}%`;
       el.style.top = `${pos.y}%`;
+      el.style.zIndex = String(15 + clampedIdx);
+      el.style.setProperty("--deck-x", `${deckX.toFixed(1)}px`);
+      el.style.setProperty("--deck-y", `${deckY.toFixed(1)}px`);
+      el.style.setProperty("--deck-rot", `${deckRot.toFixed(1)}deg`);
     });
 
     if (isFinished && !absorbedKeys.has(st.study_key)) {
