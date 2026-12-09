@@ -938,6 +938,8 @@ const STAGE_WORD = {
 let packetEls = new Map();
 let radRunnerEls = new Map();
 let absorbedKeys = new Set();
+let cardSeq = new Map();
+let nextCardSeq = 1;
 
 function esc(s) {
   return String(s ?? "").replace(/[&<>"']/g, c => (
@@ -1017,6 +1019,8 @@ async function resetLab() {
     packetEls.clear();
     radRunnerEls.clear();
     absorbedKeys.clear();
+    cardSeq.clear();
+    nextCardSeq = 1;
     await poll();
   } finally {
     btn.disabled = false;
@@ -1165,17 +1169,22 @@ function updatePackets(studies) {
       return;
     }
 
+    if (!cardSeq.has(st.study_key)) cardSeq.set(st.study_key, nextCardSeq++);
     const posFn = STAGE_POS[st.stage] || STAGE_POS.SHADOW_READY;
     const pos = posFn(st.source_aet, 0);
     const slotKey = `${Math.round(pos.x)}_${Math.round(pos.y)}`;
     if (!deckGroups.has(slotKey)) deckGroups.set(slotKey, []);
-    const group = deckGroups.get(slotKey);
-    const deckIdx = group.length;
-    group.push(st.study_key);
-    activeItems.push({ st, pos, slotKey, deckIdx, isFinished });
+    deckGroups.get(slotKey).push(st.study_key);
+    activeItems.push({ st, pos, slotKey, isFinished });
   });
 
-  activeItems.forEach(({ st, pos, slotKey, deckIdx, isFinished }) => {
+  // Sort every deck stably by arrival order so parallel events (e.g. radiologist signing) never shuffle cards
+  for (const group of deckGroups.values()) {
+    group.sort((a, b) => (cardSeq.get(a) || 0) - (cardSeq.get(b) || 0));
+  }
+
+  activeItems.forEach(({ st, pos, slotKey, isFinished }) => {
+    const deckIdx = deckGroups.get(slotKey).indexOf(st.study_key);
     let el = packetEls.get(st.study_key);
     if (!el) {
       el = document.createElement("div");
