@@ -487,7 +487,6 @@ def _embed_wrapper_html(title: str, iframe_url: str, hint: str = "") -> str:
   </div>
   <div class="right">
     {hint_html}
-    <a class="btn" href="{iframe_url}" target="_blank" rel="noopener">Pop Out ↗</a>
   </div>
 </header>
 <iframe src="{iframe_url}" title="{title}" allow="fullscreen"></iframe>
