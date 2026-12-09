@@ -9,11 +9,10 @@
     --bg: #000000;
     --surface: #0a0a0a;
     --card: #121212;
-    --border: #242424;
+    --border: #262626;
     --text: #f8fafc;
-    --muted: #8b9bb4;
+    --muted: #8e95a2;
     --cyan: #38bdf8;
-    --purple: #c084fc;
     --amber: #fbbf24;
     --green: #34d399;
     --red: #f87171;
@@ -38,34 +37,7 @@
     gap: 16px;
   }
   .brand { display: flex; align-items: center; gap: 10px; }
-  .brand-dot {
-    width: 8px; height: 8px; border-radius: 50%; background: var(--green);
-    box-shadow: 0 0 10px var(--green);
-  }
   .brand h1 { font-size: 16px; font-weight: 700; letter-spacing: -0.2px; }
-  .brand-net {
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    font-size: 11px; color: var(--muted);
-    background: rgba(148,163,184,.08);
-    border: 1px solid var(--border);
-    padding: 2px 8px; border-radius: 999px;
-  }
-
-  .nav {
-    display: flex; gap: 4px; background: var(--bg);
-    padding: 4px; border-radius: 10px; border: 1px solid var(--border);
-  }
-  .nav a {
-    padding: 6px 16px; border-radius: 7px; font-size: 13px; font-weight: 600;
-    color: var(--muted); text-decoration: none; transition: all .15s;
-    display: inline-flex; align-items: center; gap: 6px;
-  }
-  .nav a:hover { color: var(--text); }
-  .nav a.active { background: var(--card); color: #fff; }
-  .nav-badge {
-    font-size: 11px; padding: 1px 6px; border-radius: 999px;
-    background: rgba(56,189,248,.18); color: var(--cyan);
-  }
 
   /* Run + Slider Controls */
   .actions { display: flex; gap: 10px; align-items: center; }
@@ -107,16 +79,16 @@
     background: #a1a1aa; transition: transform .18s, background .18s;
   }
   .think-toggle input:checked + .think-switch {
-    background: rgba(192, 132, 252, 0.28); border-color: var(--purple);
+    background: rgba(56, 189, 248, 0.24); border-color: var(--cyan);
   }
   .think-toggle input:checked + .think-switch::after {
-    transform: translateX(13px); background: #e9d5ff;
+    transform: translateX(13px); background: #e0f2fe;
   }
   .think-lbl {
     font-size: 12px; font-weight: 600; color: var(--muted);
     transition: color .18s;
   }
-  .think-toggle input:checked ~ .think-lbl { color: #e9d5ff; }
+  .think-toggle input:checked ~ .think-lbl { color: #e0f2fe; }
 
   .btn {
     border-radius: 8px; padding: 7px 15px; font-size: 13px; font-weight: 600;
@@ -144,16 +116,15 @@
     width: 47.4%;
     height: 45%;
     border-radius: 18px;
-    border: 1.5px dashed rgba(56, 189, 248, 0.36);
-    background: linear-gradient(180deg, rgba(16, 16, 16, 0.56) 0%, rgba(16, 16, 16, 0.28) 100%);
-    box-shadow: inset 0 0 36px rgba(56, 189, 248, 0.04);
+    border: 1.5px dashed #333333;
+    background: rgba(14, 14, 14, 0.55);
     z-index: 2;
     pointer-events: none;
     transition: border-color .3s, box-shadow .3s;
   }
   .airflow-box.running {
     border-color: rgba(56, 189, 248, 0.72);
-    box-shadow: inset 0 0 42px rgba(56, 189, 248, 0.09), 0 0 28px rgba(56, 189, 248, 0.08);
+    box-shadow: inset 0 0 36px rgba(56, 189, 248, 0.08), 0 0 24px rgba(56, 189, 248, 0.08);
   }
   .airflow-head {
     display: flex; align-items: center; justify-content: space-between;
@@ -162,38 +133,26 @@
   .airflow-brand {
     display: inline-flex; align-items: center; gap: 8px;
   }
-  .airflow-logo { width: 22px; height: 22px; flex-shrink: 0; }
+  .airflow-logo { width: 20px; height: 20px; flex-shrink: 0; }
   .airflow-title {
-    font-size: 12.5px; font-weight: 700; color: #e2e8f0; letter-spacing: -0.1px;
-  }
-  .airflow-dag {
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    font-size: 10.5px; color: var(--cyan);
-    background: rgba(56,189,248,.12);
-    border: 1px solid rgba(56,189,248,.28);
-    padding: 2px 8px; border-radius: 999px;
-  }
-  .airflow-port {
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    font-size: 10.5px; color: var(--muted);
-    background: rgba(0, 0, 0, 0.78);
-    border: 1px solid var(--border);
-    padding: 2px 9px; border-radius: 999px;
+    font-size: 12.5px; font-weight: 700; color: #d4d4d8; letter-spacing: -0.1px;
   }
   .airflow-actions {
     display: inline-flex; align-items: center; gap: 7px;
     pointer-events: auto;
   }
-  .airflow-link {
-    font-size: 11px; font-weight: 600; color: var(--cyan);
-    background: rgba(56,189,248,.12);
-    border: 1px solid rgba(56,189,248,.35);
-    padding: 2px 9px; border-radius: 999px;
+  .node-link, .airflow-link {
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    font-size: 10.5px; font-weight: 600; color: #e4e4e7;
+    background: #18181b;
+    border: 1px solid #3f3f46;
+    padding: 3px 9px; border-radius: 999px;
     text-decoration: none; cursor: pointer;
     transition: background .15s, border-color .15s, color .15s;
   }
-  .airflow-link:hover {
-    background: rgba(56,189,248,.24);
+  .node-link { margin-top: 7px; }
+  .node-link:hover, .airflow-link:hover {
+    background: rgba(56, 189, 248, 0.16);
     border-color: var(--cyan);
     color: #fff;
   }
@@ -201,20 +160,20 @@
   #wires {
     position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3;
   }
-  .wire-bg { fill: none; stroke: #262626; stroke-width: 2.2; }
+  .wire-bg { fill: none; stroke: #242424; stroke-width: 2; }
   .wire-flow {
-    fill: none; stroke: var(--cyan); stroke-width: 2.6;
+    fill: none; stroke: var(--cyan); stroke-width: 2.5;
     stroke-dasharray: 6 12; stroke-linecap: round;
-    opacity: 0.18; transition: opacity .35s;
+    opacity: 0; transition: opacity .35s;
     animation: dashFlow 1.15s linear infinite;
   }
-  .wire-flow.active { opacity: 0.96; filter: drop-shadow(0 0 6px rgba(56,189,248,.65)); }
+  .wire-flow.active { opacity: 0.95; filter: drop-shadow(0 0 6px rgba(56,189,248,.65)); }
   .wire-flow.gpu { stroke: var(--amber); }
   .wire-flow.gpu.active { filter: drop-shadow(0 0 6px rgba(251,191,36,.7)); }
   .wire-flow.done { stroke: var(--green); }
   .wire-flow.done.active { filter: drop-shadow(0 0 7px rgba(52,211,153,.75)); }
-  .wire-flow.judge { stroke: var(--purple); }
-  .wire-flow.judge.active { filter: drop-shadow(0 0 7px rgba(192,132,252,.78)); }
+  .wire-flow.judge { stroke: var(--cyan); }
+  .wire-flow.judge.active { filter: drop-shadow(0 0 6px rgba(56,189,248,.7)); }
   @keyframes dashFlow { to { stroke-dashoffset: -36; } }
 
   /* Clean Edge Pill Labels */
@@ -292,8 +251,8 @@
     box-shadow: 0 0 24px rgba(52,211,153,.22);
   }
   .node.judge-hi {
-    border-color: var(--purple);
-    box-shadow: 0 0 28px rgba(192,132,252,.28);
+    border-color: var(--cyan);
+    box-shadow: 0 0 26px rgba(56,189,248,.25);
   }
   .node.pulse-complete::after {
     content: "";
@@ -310,7 +269,7 @@
     100% { transform: scale(1.16); opacity: 0; }
   }
 
-  /* Floating Networking / AE Title / Port Tag on Top of Each Card */
+  /* Neutral Monochrome Networking / AE Title Tag (Color Reserved for Active Highlights) */
   .net-tag {
     position: absolute;
     top: -11px;
@@ -318,38 +277,37 @@
     transform: translateX(-50%);
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     font-size: 9.5px;
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: 0.15px;
-    color: #93c5fd;
-    background: #0d0d0d;
-    border: 1px solid #263859;
+    color: #a1a1aa;
+    background: #0a0a0a;
+    border: 1px solid #2e2e32;
     border-radius: 999px;
     padding: 2px 8px;
     white-space: nowrap;
-    box-shadow: 0 3px 10px rgba(0,0,0,.45);
+    box-shadow: 0 3px 10px rgba(0,0,0,.5);
   }
-  .net-tag.amber { color: #fde68a; border-color: rgba(251,191,36,.45); }
-  .net-tag.green { color: #6ee7b7; border-color: rgba(52,211,153,.4); }
-  .net-tag.purple { color: #e9d5ff; border-color: rgba(192,132,252,.42); }
 
-  .icon { width: 38px; height: 38px; margin: 2px auto 6px; display: block; }
-  .node.room .icon { width: 32px; height: 32px; margin-bottom: 4px; }
-  .title { font-size: 12.8px; font-weight: 700; color: #fff; line-height: 1.2; }
+  .icon { width: 36px; height: 36px; margin: 2px auto 6px; display: block; color: #a1a1aa; transition: color .25s; }
+  .node.room .icon { width: 30px; height: 30px; margin-bottom: 4px; }
+  .node.active .icon, .node.judge-hi .icon { color: var(--cyan); }
+  .node.busy .icon { color: var(--amber); }
+  .node.done .icon { color: var(--green); }
+  .title { font-size: 12.8px; font-weight: 700; color: #f4f4f5; line-height: 1.2; }
   .sub-task {
     margin-top: 2px;
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     font-size: 9.5px;
-    color: #64748b;
+    color: #71717a;
   }
   .state {
     margin-top: 6px; display: inline-block; font-size: 10.5px; font-weight: 600;
-    color: var(--muted); padding: 2px 9px; border-radius: 999px;
-    background: rgba(148,163,184,.08);
+    color: #a1a1aa; padding: 2px 9px; border-radius: 999px;
+    background: #1c1c1f;
   }
-  .state.cyan { color: #7dd3fc; background: rgba(56,189,248,.14); }
+  .state.cyan { color: #7dd3fc; background: rgba(56,189,248,.16); }
   .state.amber { color: #fde68a; background: rgba(251,191,36,.16); }
-  .state.green { color: #6ee7b7; background: rgba(52,211,153,.14); }
-  .state.purple { color: #e9d5ff; background: rgba(192,132,252,.18); }
+  .state.green { color: #6ee7b7; background: rgba(52,211,153,.15); }
 
   /* GPU Fan Spin */
   .fan { transform-origin: center; }
@@ -454,7 +412,7 @@
   }
   .comp-row {
     display: flex; justify-content: space-between; align-items: center;
-    padding: 5px 8px; border-radius: 7px; background: rgba(20, 30, 51, 0.75);
+    padding: 5px 8px; border-radius: 7px; background: #18181b;
     text-decoration: none; color: var(--text); font-size: 12px; font-weight: 600;
     border: 1px solid transparent; transition: border-color .15s;
   }
@@ -647,15 +605,8 @@
 <body>
 <header>
   <div class="brand">
-    <div class="brand-dot"></div>
     <h1>OpenRad ER</h1>
-    <span class="brand-net">pacs-net · :8500</span>
   </div>
-
-  <nav class="nav">
-    <a class="active" href="/">Pipeline</a>
-    <a href="/reports">Validation Tool <span class="nav-badge" id="nav-count">0</span></a>
-  </nav>
 
   <div class="actions">
     <div class="run-group">
@@ -688,10 +639,8 @@
           <circle cx="32" cy="32" r="4.5" fill="#000000"/>
         </svg>
         <span class="airflow-title">Apache Airflow</span>
-        <span class="airflow-dag">DAG: er_cxr_triage</span>
       </div>
       <div class="airflow-actions">
-        <span class="airflow-port">openrad-airflow · :8081 → :8080</span>
         <a class="airflow-link" href="http://localhost:8081/dags/er_cxr_triage/grid" target="_blank" rel="noopener" title="Open Apache Airflow Dashboard (admin / admin)">Open Airflow ↗</a>
       </div>
     </div>
@@ -699,14 +648,14 @@
 
   <svg id="wires" viewBox="0 0 1200 540" preserveAspectRatio="none">
     <defs>
+      <marker id="arr-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 1 2 L 9 5 L 1 8 z" fill="#3f3f46" />
+      </marker>
       <marker id="arr-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
         <path d="M 1 2 L 9 5 L 1 8 z" fill="#38bdf8" />
       </marker>
       <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
         <path d="M 1 2 L 9 5 L 1 8 z" fill="#34d399" />
-      </marker>
-      <marker id="arr-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-        <path d="M 1 2 L 9 5 L 1 8 z" fill="#c084fc" />
       </marker>
     </defs>
 
@@ -721,11 +670,11 @@
     <path id="f-r3" class="wire-flow" d="M 155 405 C 192 405, 195 274, 212 274" />
 
     <!-- TOP BRANCH: Human Radiologist (PACS -> Radiologist Report) -->
-    <path class="wire-bg" d="M 282 204 C 308 103, 370 103, 793 103" />
+    <path class="wire-bg" marker-end="url(#arr-muted)" d="M 282 204 C 308 103, 370 103, 793 103" />
     <path id="f-clinical" class="wire-flow done" marker-end="url(#arr-green)" d="M 282 204 C 308 103, 370 103, 793 103" />
 
     <!-- BOTTOM BRANCH (Airflow DAG): PACS -> PACS Download -> MedGemma AI -> Save to PACS -->
-    <path class="wire-bg" d="M 352 284 C 378 326, 392 335, 412 335" />
+    <path class="wire-bg" marker-end="url(#arr-muted)" d="M 352 284 C 378 326, 392 335, 412 335" />
     <path id="f-pacs" class="wire-flow" marker-end="url(#arr-cyan)" d="M 352 284 C 378 326, 392 335, 412 335" />
 
     <path class="wire-bg" d="M 552 335 L 602 335" />
@@ -735,15 +684,15 @@
     <path id="f-ai" class="wire-flow" d="M 744 335 L 794 335" />
 
     <!-- BACKWARD PASS: Save to PACS -> PACS Server -->
-    <path class="wire-bg" d="M 864 398 C 864 494, 282 494, 282 328" marker-end="url(#arr-green)" />
-    <path id="f-return" class="wire-flow done" d="M 864 398 C 864 494, 282 494, 282 328" marker-end="url(#arr-green)" />
+    <path class="wire-bg" d="M 864 398 C 864 494, 282 494, 282 342" marker-end="url(#arr-muted)" />
+    <path id="f-return" class="wire-flow" d="M 864 398 C 864 494, 282 494, 282 342" marker-end="url(#arr-cyan)" />
 
     <!-- CONVERGENCE INTO VALIDATION TOOL -->
-    <path class="wire-bg" d="M 936 103 C 990 103, 998 200, 1022 206" />
-    <path id="f-rad-rp" class="wire-flow judge" marker-end="url(#arr-purple)" d="M 936 103 C 990 103, 998 200, 1022 206" />
+    <path class="wire-bg" marker-end="url(#arr-muted)" d="M 936 103 C 990 103, 998 200, 1022 206" />
+    <path id="f-rad-rp" class="wire-flow judge" marker-end="url(#arr-cyan)" d="M 936 103 C 990 103, 998 200, 1022 206" />
 
-    <path class="wire-bg" d="M 936 335 C 990 335, 998 232, 1022 226" />
-    <path id="f-ai-rp" class="wire-flow judge" marker-end="url(#arr-purple)" d="M 936 335 C 990 335, 998 232, 1022 226" />
+    <path class="wire-bg" marker-end="url(#arr-muted)" d="M 936 335 C 990 335, 998 232, 1022 226" />
+    <path id="f-ai-rp" class="wire-flow judge" marker-end="url(#arr-cyan)" d="M 936 335 C 990 335, 998 232, 1022 226" />
   </svg>
 
   <!-- Minimal Edge Labels -->
@@ -757,11 +706,11 @@
     <div class="node room" id="node-XRAY_ROOM_01" style="left:7.5%; top:23%;">
       <div class="net-tag">AE: XRAY_ROOM_01</div>
       <svg class="icon" viewBox="0 0 48 48" fill="none">
-        <rect x="8" y="6" width="32" height="4" rx="2" stroke="#38bdf8" stroke-width="2"/>
-        <line x1="24" y1="10" x2="24" y2="18" stroke="#38bdf8" stroke-width="2"/>
-        <rect x="16" y="18" width="16" height="9" rx="2" fill="rgba(56,189,248,.16)" stroke="#38bdf8" stroke-width="2"/>
-        <path d="M18 27 L12 39 M30 27 L36 39" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="2 2"/>
-        <rect x="11" y="39" width="26" height="3" rx="1.5" stroke="#64748b" stroke-width="2"/>
+        <rect x="8" y="6" width="32" height="4" rx="2" stroke="currentColor" stroke-width="2"/>
+        <line x1="24" y1="10" x2="24" y2="18" stroke="currentColor" stroke-width="2"/>
+        <rect x="16" y="18" width="16" height="9" rx="2" fill="rgba(255,255,255,.06)" stroke="currentColor" stroke-width="2"/>
+        <path d="M18 27 L12 39 M30 27 L36 39" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 2"/>
+        <rect x="11" y="39" width="26" height="3" rx="1.5" stroke="#52525b" stroke-width="2"/>
       </svg>
       <div class="title">X-Ray Room 1</div>
     </div>
@@ -769,11 +718,11 @@
     <div class="node room" id="node-XRAY_ROOM_02" style="left:7.5%; top:49%;">
       <div class="net-tag">AE: XRAY_ROOM_02</div>
       <svg class="icon" viewBox="0 0 48 48" fill="none">
-        <rect x="8" y="6" width="32" height="4" rx="2" stroke="#38bdf8" stroke-width="2"/>
-        <line x1="24" y1="10" x2="24" y2="18" stroke="#38bdf8" stroke-width="2"/>
-        <rect x="16" y="18" width="16" height="9" rx="2" fill="rgba(56,189,248,.16)" stroke="#38bdf8" stroke-width="2"/>
-        <path d="M18 27 L12 39 M30 27 L36 39" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="2 2"/>
-        <rect x="11" y="39" width="26" height="3" rx="1.5" stroke="#64748b" stroke-width="2"/>
+        <rect x="8" y="6" width="32" height="4" rx="2" stroke="currentColor" stroke-width="2"/>
+        <line x1="24" y1="10" x2="24" y2="18" stroke="currentColor" stroke-width="2"/>
+        <rect x="16" y="18" width="16" height="9" rx="2" fill="rgba(255,255,255,.06)" stroke="currentColor" stroke-width="2"/>
+        <path d="M18 27 L12 39 M30 27 L36 39" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 2"/>
+        <rect x="11" y="39" width="26" height="3" rx="1.5" stroke="#52525b" stroke-width="2"/>
       </svg>
       <div class="title">X-Ray Room 2</div>
     </div>
@@ -781,11 +730,11 @@
     <div class="node room" id="node-XRAY_ROOM_03" style="left:7.5%; top:75%;">
       <div class="net-tag">AE: XRAY_ROOM_03</div>
       <svg class="icon" viewBox="0 0 48 48" fill="none">
-        <rect x="8" y="6" width="32" height="4" rx="2" stroke="#38bdf8" stroke-width="2"/>
-        <line x1="24" y1="10" x2="24" y2="18" stroke="#38bdf8" stroke-width="2"/>
-        <rect x="16" y="18" width="16" height="9" rx="2" fill="rgba(56,189,248,.16)" stroke="#38bdf8" stroke-width="2"/>
-        <path d="M18 27 L12 39 M30 27 L36 39" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="2 2"/>
-        <rect x="11" y="39" width="26" height="3" rx="1.5" stroke="#64748b" stroke-width="2"/>
+        <rect x="8" y="6" width="32" height="4" rx="2" stroke="currentColor" stroke-width="2"/>
+        <line x1="24" y1="10" x2="24" y2="18" stroke="currentColor" stroke-width="2"/>
+        <rect x="16" y="18" width="16" height="9" rx="2" fill="rgba(255,255,255,.06)" stroke="currentColor" stroke-width="2"/>
+        <path d="M18 27 L12 39 M30 27 L36 39" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 2"/>
+        <rect x="11" y="39" width="26" height="3" rx="1.5" stroke="#52525b" stroke-width="2"/>
       </svg>
       <div class="title">X-Ray Room 3</div>
     </div>
@@ -794,24 +743,26 @@
     <div class="node" id="node-pacs" style="left:23.5%; top:49%;">
       <div class="net-tag">ORTHANC_PACS · :4242/:8042</div>
       <svg class="icon" viewBox="0 0 48 48" fill="none">
-        <rect x="8" y="8" width="32" height="10" rx="2.5" fill="rgba(56,189,248,.12)" stroke="#38bdf8" stroke-width="2"/>
-        <rect x="8" y="21" width="32" height="10" rx="2.5" fill="rgba(56,189,248,.12)" stroke="#38bdf8" stroke-width="2"/>
-        <rect x="8" y="34" width="32" height="8" rx="2.5" stroke="#64748b" stroke-width="2"/>
-        <circle cx="14" cy="13" r="1.8" fill="#34d399"/>
-        <circle cx="14" cy="26" r="1.8" fill="#38bdf8"/>
+        <rect x="8" y="8" width="32" height="10" rx="2.5" fill="rgba(255,255,255,.05)" stroke="currentColor" stroke-width="2"/>
+        <rect x="8" y="21" width="32" height="10" rx="2.5" fill="rgba(255,255,255,.05)" stroke="currentColor" stroke-width="2"/>
+        <rect x="8" y="34" width="32" height="8" rx="2.5" stroke="#52525b" stroke-width="2"/>
+        <circle cx="14" cy="13" r="1.8" fill="currentColor"/>
+        <circle cx="14" cy="26" r="1.8" fill="currentColor"/>
       </svg>
       <div class="title">PACS Server</div>
-      <div class="sub-task">openrad-pacs</div>
       <div class="state" id="st-pacs">0 stored</div>
+      <div>
+        <a class="node-link" href="http://localhost:8042/ui/app/" target="_blank" rel="noopener" title="Open Orthanc PACS Explorer">Open Orthanc ↗</a>
+      </div>
     </div>
 
     <!-- AIRFLOW DAG STEP 1: PACS Download -->
     <div class="node" id="node-download" style="left:40%; top:62%;">
       <div class="net-tag">GET orthanc:8042</div>
       <svg class="icon" viewBox="0 0 48 48" fill="none">
-        <rect x="9" y="8" width="30" height="32" rx="4" fill="rgba(56,189,248,.10)" stroke="#38bdf8" stroke-width="2"/>
-        <path d="M24 15 V29 M18 24 L24 30 L30 24" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-        <line x1="16" y1="34" x2="32" y2="34" stroke="#64748b" stroke-width="2" stroke-linecap="round"/>
+        <rect x="9" y="8" width="30" height="32" rx="4" fill="rgba(255,255,255,.04)" stroke="currentColor" stroke-width="2"/>
+        <path d="M24 15 V29 M18 24 L24 30 L30 24" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <line x1="16" y1="34" x2="32" y2="34" stroke="#52525b" stroke-width="2" stroke-linecap="round"/>
       </svg>
       <div class="title">PACS Download</div>
       <div class="sub-task">fetch &amp; de-id</div>
@@ -825,18 +776,18 @@
 
     <!-- AIRFLOW DAG STEP 2: Call MedGemma Docker Container -->
     <div class="node" id="node-gpu" style="left:56%; top:62%;">
-      <div class="net-tag amber">openrad-inference :8000</div>
+      <div class="net-tag">openrad-inference :8000</div>
       <svg class="icon" id="gpu-svg" viewBox="0 0 48 48" fill="none">
-        <rect x="4" y="13" width="40" height="22" rx="4" fill="rgba(251,191,36,.12)" stroke="#fbbf24" stroke-width="2"/>
-        <circle cx="16" cy="24" r="6.5" stroke="#fbbf24" stroke-width="1.8"/>
-        <circle cx="32" cy="24" r="6.5" stroke="#fbbf24" stroke-width="1.8"/>
+        <rect x="4" y="13" width="40" height="22" rx="4" fill="rgba(255,255,255,.04)" stroke="currentColor" stroke-width="2"/>
+        <circle cx="16" cy="24" r="6.5" stroke="currentColor" stroke-width="1.8"/>
+        <circle cx="32" cy="24" r="6.5" stroke="currentColor" stroke-width="1.8"/>
         <g class="fan" style="transform-origin:16px 24px;">
-          <line x1="16" y1="18.5" x2="16" y2="29.5" stroke="#fde68a" stroke-width="1.8"/>
-          <line x1="10.5" y1="24" x2="21.5" y2="24" stroke="#fde68a" stroke-width="1.8"/>
+          <line x1="16" y1="18.5" x2="16" y2="29.5" stroke="currentColor" stroke-width="1.8"/>
+          <line x1="10.5" y1="24" x2="21.5" y2="24" stroke="currentColor" stroke-width="1.8"/>
         </g>
         <g class="fan" style="transform-origin:32px 24px;">
-          <line x1="32" y1="18.5" x2="32" y2="29.5" stroke="#fde68a" stroke-width="1.8"/>
-          <line x1="26.5" y1="24" x2="37.5" y2="24" stroke="#fde68a" stroke-width="1.8"/>
+          <line x1="32" y1="18.5" x2="32" y2="29.5" stroke="currentColor" stroke-width="1.8"/>
+          <line x1="26.5" y1="24" x2="37.5" y2="24" stroke="currentColor" stroke-width="1.8"/>
         </g>
       </svg>
       <div class="title">MedGemma AI</div>
@@ -845,12 +796,12 @@
     </div>
 
     <!-- AIRFLOW DAG STEP 3: Save Results to PACS -->
-    <div class="node clickable" id="node-ai-report" style="left:72%; top:62%;" onclick="window.location.href='/reports'">
-      <div class="net-tag green">STOW-RS :8042</div>
+    <div class="node" id="node-ai-report" style="left:72%; top:62%;">
+      <div class="net-tag">STOW-RS :8042</div>
       <svg class="icon" viewBox="0 0 48 48" fill="none">
-        <rect x="10" y="8" width="28" height="32" rx="4" fill="rgba(52,211,153,.10)" stroke="#34d399" stroke-width="2"/>
-        <path d="M24 30 V16 M18 22 L24 16 L30 22" stroke="#34d399" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-        <line x1="16" y1="34" x2="32" y2="34" stroke="#64748b" stroke-width="2" stroke-linecap="round"/>
+        <rect x="10" y="8" width="28" height="32" rx="4" fill="rgba(255,255,255,.04)" stroke="currentColor" stroke-width="2"/>
+        <path d="M24 30 V16 M18 22 L24 16 L30 22" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <line x1="16" y1="34" x2="32" y2="34" stroke="#52525b" stroke-width="2" stroke-linecap="round"/>
       </svg>
       <div class="title">Save to PACS</div>
       <div class="sub-task">shadow_ai_overlay</div>
@@ -858,29 +809,29 @@
     </div>
 
     <!-- Radiologist Report (Top Branch) -->
-    <div class="node clickable" id="node-rad-report" style="left:72%; top:19%;" onclick="window.location.href='/reports'">
-      <div class="net-tag green">OHIF v3 · :8042/ohif</div>
+    <div class="node" id="node-rad-report" style="left:72%; top:19%;">
       <svg class="icon" viewBox="0 0 48 48" fill="none">
-        <rect x="11" y="7" width="26" height="34" rx="3.5" fill="rgba(52,211,153,.12)" stroke="#34d399" stroke-width="2"/>
-        <line x1="17" y1="16" x2="31" y2="16" stroke="#34d399" stroke-width="2" stroke-linecap="round"/>
-        <line x1="17" y1="23" x2="31" y2="23" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/>
-        <line x1="17" y1="30" x2="26" y2="30" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/>
+        <rect x="11" y="7" width="26" height="34" rx="3.5" fill="rgba(255,255,255,.04)" stroke="currentColor" stroke-width="2"/>
+        <line x1="17" y1="16" x2="31" y2="16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        <line x1="17" y1="23" x2="31" y2="23" stroke="#52525b" stroke-width="2" stroke-linecap="round"/>
+        <line x1="17" y1="30" x2="26" y2="30" stroke="#52525b" stroke-width="2" stroke-linecap="round"/>
       </svg>
       <div class="title">Radiologist Report</div>
       <div class="sub-task">official clinical read</div>
       <div class="state" id="st-rad-report">0 signed</div>
     </div>
 
-    <!-- Validation Tool & Postgres Audit -->
-    <div class="node clickable" id="node-radpeer" style="left:91%; top:40%;" onclick="window.location.href='/reports'">
-      <div class="net-tag purple">postgres :5433→:5432</div>
+    <!-- Validation Tool -->
+    <div class="node" id="node-radpeer" style="left:91%; top:40%;">
       <svg class="icon" viewBox="0 0 48 48" fill="none">
-        <circle cx="24" cy="24" r="16" fill="rgba(192,132,252,.14)" stroke="#c084fc" stroke-width="2"/>
-        <path d="M17 24.5 L22 29.5 L31.5 19" stroke="#e9d5ff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="24" cy="24" r="16" fill="rgba(255,255,255,.04)" stroke="currentColor" stroke-width="2"/>
+        <path d="M17 24.5 L22 29.5 L31.5 19" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
       </svg>
       <div class="title">Validation Tool</div>
-      <div class="sub-task">grade_and_finalize</div>
-      <div class="state purple" id="st-radpeer">0 graded</div>
+      <div class="state" id="st-radpeer">0 graded</div>
+      <div>
+        <a class="node-link" href="/reports">Open Tool ↗</a>
+      </div>
     </div>
   </div>
 
@@ -902,19 +853,19 @@
   <div class="perf-kpis">
     <div class="kpi">
       <span class="kpi-lbl">Avg Inference <span class="info-tip" data-tip="Mean GPU time MedGemma spends analyzing each chest X-ray and generating the shadow report and bounding boxes.">i</span></span>
-      <span class="kpi-val" id="m-inf" style="color:#fde68a;">—</span>
+      <span class="kpi-val" id="m-inf">—</span>
     </div>
     <div class="kpi">
       <span class="kpi-lbl">Avg Turnaround <span class="info-tip" data-tip="Mean end-to-end time from PACS arrival through Airflow, AI inference, overlay upload, and RADPEER grading.">i</span></span>
-      <span class="kpi-val" id="m-tat" style="color:#7dd3fc;">—</span>
+      <span class="kpi-val" id="m-tat">—</span>
     </div>
     <div class="kpi">
       <span class="kpi-lbl">Est. Throughput <span class="info-tip" data-tip="Estimated maximum exams per hour a single GPU can process based on the measured average inference time.">i</span></span>
-      <span class="kpi-val" id="m-tput" style="color:#6ee7b7;">—</span>
+      <span class="kpi-val" id="m-tput">—</span>
     </div>
     <div class="kpi">
-      <span class="kpi-lbl">GPU VRAM <span class="info-tip" data-tip="Active PyTorch GPU memory allocated by the 4-bit MedGemma model out of total available GPU VRAM.">i</span></span>
-      <span class="kpi-val" id="m-vram" style="color:#e9d5ff;">—</span>
+      <span class="kpi-lbl">GPU VRAM <span class="info-tip" data-tip="Active GPU memory allocated by the quantized MedGemma model out of total available GPU VRAM.">i</span></span>
+      <span class="kpi-val" id="m-vram">—</span>
     </div>
   </div>
 
@@ -1112,7 +1063,7 @@ function updateCanvas(studies, counts) {
   document.getElementById("node-pacs").classList.toggle("active", pacsActive || returnActive);
   const stPacs = document.getElementById("st-pacs");
   stPacs.textContent = returnActive ? "Saved Boxes" : (pacsActive ? "Receiving..." : `${counts.pacs} stored`);
-  stPacs.className = "state" + (returnActive ? " green" : (pacsActive ? " cyan" : ""));
+  stPacs.className = "state" + (pacsActive || returnActive ? " cyan" : "");
 
   document.getElementById("node-download").classList.toggle("active", dlBusy);
   const stDl = document.getElementById("st-download");
@@ -1131,17 +1082,17 @@ function updateCanvas(studies, counts) {
   document.getElementById("node-rad-report").classList.toggle("done", isRadWorking);
   const stRad = document.getElementById("st-rad-report");
   stRad.textContent = isRadWorking ? "Reading..." : `${counts.signed} signed`;
-  stRad.className = "state" + (isRadWorking || counts.signed > 0 ? " green" : "");
+  stRad.className = "state" + (isRadWorking ? " green" : "");
 
-  document.getElementById("node-ai-report").classList.toggle("done", returnActive);
+  document.getElementById("node-ai-report").classList.toggle("active", returnActive);
   const stAi = document.getElementById("st-ai-report");
   stAi.textContent = stages.has("RENDERING_BOXES") ? "Pushing..." : `${counts.shadow_ready} saved`;
-  stAi.className = "state" + (returnActive || counts.shadow_ready > 0 ? " green" : "");
+  stAi.className = "state" + (returnActive ? " cyan" : "");
 
   document.getElementById("node-radpeer").classList.toggle("judge-hi", isGrading || gradedRecent);
   const stRp = document.getElementById("st-radpeer");
   stRp.textContent = isGrading ? "Grading..." : `${counts.graded} graded`;
-  stRp.className = "state" + (isGrading ? " amber" : (counts.graded > 0 ? " purple" : ""));
+  stRp.className = "state" + (isGrading ? " amber" : (gradedRecent ? " cyan" : ""));
 }
 
 function updateRadRunners(studies) {
@@ -1338,7 +1289,6 @@ async function poll() {
     const sData = await sRes.json();
     const rows = sData.studies || [];
     const k = sData.kpis || {};
-    document.getElementById("nav-count").textContent = k.validated || 0;
 
     const counts = pData.counts || {
       pacs: k.validated || 0,

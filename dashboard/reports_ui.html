@@ -29,20 +29,10 @@
     display: flex; align-items: center; justify-content: space-between;
     padding: 13px 24px; background: var(--surface); border-bottom: 1px solid var(--border); gap: 16px;
   }
-  .brand { display: flex; align-items: center; gap: 10px; }
-  .brand-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--rp1); box-shadow: 0 0 10px var(--rp1); }
+  .brand { display: flex; align-items: center; gap: 12px; }
   .brand h1 { font-size: 16px; font-weight: 700; letter-spacing: -0.2px; }
-
-  .nav {
-    display: flex; gap: 4px; background: var(--bg);
-    padding: 4px; border-radius: 10px; border: 1px solid var(--border);
-  }
-  .nav a {
-    padding: 6px 16px; border-radius: 7px; font-size: 13px; font-weight: 600;
-    color: var(--muted); text-decoration: none;
-  }
-  .nav a:hover { color: var(--text); }
-  .nav a.active { background: var(--card); color: #fff; }
+  .brand-sep { color: #3f3f46; }
+  .page-title { font-size: 13.5px; font-weight: 600; color: var(--muted); }
 
   .score-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   .stat {
@@ -163,14 +153,11 @@
 <body>
 <header>
   <div class="brand">
-    <div class="brand-dot"></div>
+    <a class="btn" href="/">← Pipeline</a>
     <h1>OpenRad ER</h1>
+    <span class="brand-sep">/</span>
+    <span class="page-title">Validation Tool</span>
   </div>
-
-  <nav class="nav">
-    <a href="/">Pipeline</a>
-    <a class="active" href="/reports">Validation Tool</a>
-  </nav>
 
   <div class="score-bar">
     <div class="stat">RADPEER 1 <b id="k-1" style="color:#6ee7b7;">0</b></div>
