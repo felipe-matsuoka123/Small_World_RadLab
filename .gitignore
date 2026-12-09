@@ -7,6 +7,7 @@
 data/er_cohort/
 data/benchmarks/
 data/cxr_pool/
+demo_output/
 
 # Python / OS artifacts
 __pycache__/
