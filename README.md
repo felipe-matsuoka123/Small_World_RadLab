@@ -1,104 +1,73 @@
-# Small World RadLab (OpenRad ER)
+# Small World Rad Lab
 
-**See how hospital radiology IT and clinical AI actually work together — running 100% locally on your own workstation.**
+A local radiology IT and shadow AI orchestration lab running on a single machine with Docker. It wires together virtual X-ray rooms, **Orthanc PACS**, **Apache Airflow**, **MedGemma 2**, **OHIF v3**, and **PostgreSQL** so you can run and inspect a full chest X-ray AI pipeline end to end.
 
-![OpenRad ER Pipeline Highlights](docs/openrad_demo.gif)
+![Small World Rad Lab Pipeline](docs/openrad_demo.gif)
 
----
+## How the Orchestration Works
 
-## The Vision
+When you launch a batch of 1 to 10 studies from `http://localhost:8500`, the pipeline runs through these steps:
 
-Most medical AI projects stop at a notebook: upload an image, print a prediction.
+1. **DICOM Ingestion (`C-STORE`):** Three virtual X-ray rooms (`XRAY_ROOM_01` to `03`) transmit 16-bit DICOM studies to **Orthanc PACS** (`ORTHANC_PACS`).
+2. **Event Trigger & Loop Guard:** Orthanc's `OnStableStudy` hook triggers an **Apache Airflow** DAG (`er_cxr_triage`) once all instances of a study arrive. Historical priors and AI-generated overlay series are skipped so the pipeline never re-triggers itself.
+3. **Parallel Execution in Airflow:**
+   - **Regular Radiologist Workflow:** Runs alongside the AI track and loads the reference radiologist report for evaluation.
+   - **PACS Download & De-identification:** Airflow pulls the raw DICOMs from Orthanc, applies window/level normalization, strips DICOM headers into 8-bit PNGs, and checks PostgreSQL for any prior signed report text for that patient.
+   - **Queued Local Inference (`gpu_pool = 1`):** Studies queue through a single-slot Airflow pool so an 8 GB GPU does not run out of memory during a batch. **MedGemma 2 (`E4B`)** runs locally via `llama.cpp` (with a live Thinking ON/OFF switch and an editable system prompt in the UI) to output structured findings, impression, and bounding boxes.
+   - **Save Back to PACS (`STOW-RS`):** Airflow renders the bounding boxes into a DICOM Secondary Capture overlay (`Series 900`) and uploads it back to Orthanc via DICOMweb.
+4. **RADPEER Evaluation & Review:** Once both reports are available, Airflow runs a text-only ACR RADPEER (`1 / 2 / 3`) comparison between the human and AI reports and writes the audit record to PostgreSQL. Results can be reviewed in the Validation Tool with an embedded **OHIF v3** viewer.
 
-Real clinical radiology does not work that way. In a hospital, exams leave an X-ray room as standardized DICOM studies, arrive at a **PACS server**, are read by radiologists inside a **clinical viewer**, and any new AI model must first be evaluated safely in **Shadow Mode** — running quietly in the background without disrupting care or sending patient data to the cloud.
+## Services
 
-**Small World RadLab** shrinks that entire hospital ecosystem onto a single computer so radiologists, residents, students, and engineers can **watch, test, and understand** every piece of the journey — from image acquisition to automated peer review.
+| Service | Container | Role |
+|---|---|---|
+| Web UI & Proxy | `openrad-dashboard` | Single entry point on `localhost:8500` (Pipeline, Validation Tool, embedded Orthanc & Airflow) |
+| PACS & Viewer | `openrad-pacs` | Orthanc DICOM server (`:4242` DIMSE, `:8042` DICOMweb + OHIF v3) with `OnStableStudy` hook |
+| Orchestrator | `openrad-airflow` | Apache Airflow running `er_cxr_triage` and managing the 1-slot `gpu_pool` (`:8081`, `admin`/`admin`) |
+| Model Runtime | `openrad-llama` | `llama.cpp` CUDA server hosting `medgemma-2-E4B-it-GGUF:Q4_K_M` |
+| Inference API | `openrad-inference` | FastAPI wrapper handling `/analyze_cxr`, `/grade_radpeer`, live prompt edits, and thinking toggle |
+| Database | `openrad-postgres` | PostgreSQL 16 storing Orthanc index, Airflow metadata, pipeline events, and audit logs |
 
----
+## Running Locally
 
-## What You Can Explore
+Requires **Docker** (with Compose v2) and **Python 3**.
 
-- **Watch a Live Hospital Pipeline:** Send 1–10 exams from virtual ER X-ray rooms into a real **Orthanc PACS**, follow the parallel **Regular Radiologist Workflow** alongside an **Apache Airflow** silent AI pipeline, and see AI overlays saved back to PACS in real time.
-- **Run Clinical AI Locally (`MedGemma 2`):** Powered by **MedGemma 2 (`E4B`)** running completely offline on a single 8 GB consumer GPU — with a live **Thinking ON/OFF** toggle and a **live prompt editor** right inside the pipeline so you can experiment with reporting and grading instructions without restarting anything.
-- **Review in a Real Clinical Viewer (OHIF v3):** Open every evaluated exam inside an embedded **OHIF v3** DICOM viewer alongside the human radiologist report, the shadow AI report, and **ACR RADPEER (`1 / 2 / 3`)** agreement, missed, and overcalled tags.
-- **Bring Your Own Data — Zero Cloud Uploads:** Nothing ever leaves your machine. Out of the box it runs on generated synthetic chest X-rays, or you can drop in your own de-identified folder of studies to evaluate how local AI performs on your data.
-
-> **Educational & Research Use Only:** Small World RadLab is an educational radiology-IT simulation and research workbench. It is **not** a medical device and must **not** be used for clinical diagnosis, triage, or patient care. Automated ACR RADPEER scoring is an unvalidated educational proxy.
-
----
-
-## Quick Start (60 Seconds)
-
-You only need **Docker** and **Python 3**.
-
-### 1. Try on Any Laptop (No GPU or Token Required)
+### CPU Mock Mode (No GPU or Token)
 ```bash
 git clone https://github.com/felipe-matsuoka123/Small_World_RadLab.git
 cd Small_World_RadLab
 ./start.sh mock
 ```
-Open **[http://localhost:8500](http://localhost:8500)**, choose the number of images, and click **Run**.
 
-### 2. Run Real Local MedGemma 2 on an 8 GB NVIDIA GPU (Recommended)
-Accept the model terms at [google/medgemma-2-E4B-it](https://huggingface.co/google/medgemma-2-E4B-it), add your Hugging Face token to `.env`, and launch the fast `llama.cpp` CUDA backend:
+### Local GPU Mode (`llama.cpp` CUDA, 8 GB VRAM)
+Accept the terms for [google/medgemma-2-E4B-it](https://huggingface.co/google/medgemma-2-E4B-it) on Hugging Face, then add your token to `.env`:
 ```bash
 cp .env.example .env
-# Add HF_TOKEN=hf_your_token_here to .env
+# Set HF_TOKEN=hf_your_token_here in .env
 ./start.sh llama
 ```
-*(A PyTorch 4-bit NF4 backend is also available via `./start.sh gpu`.)*
+*(A PyTorch 4-bit NF4 option is also included via `./start.sh gpu`.)*
 
----
+Open **[http://localhost:8500](http://localhost:8500)** once the containers are up.
 
-## Try It on Your Own Data
+## Bringing Your Own Data
 
-No restricted clinical images are bundled in this repository. You can test the lab in three ways (see [data/README.md](data/README.md) for full details):
+No clinical images are stored in this repository (`data/er_cohort/` is git-ignored). See [data/README.md](data/README.md) for details:
 
-1. **Instant Synthetic Demo (Default):** `./start.sh` automatically generates a small synthetic chest X-ray set (including a prior + follow-up pair) on first run.
-2. **Your Own De-Identified Folder (`.png`, `.jpg`, or `.dcm` + optional CSV):**
-   ```bash
-   python3 scripts/import_custom_cohort.py \
-     --images /path/to/your_deidentified_cxrs \
-     --csv /path/to/reference_reports.csv
-   ```
-3. **Example Benchmark with ReXGradient-160K:** To reproduce our local multi-view evaluation on [ReXGradient-160K](https://huggingface.co/datasets/rajpurkarlab/ReXGradient-160K), request dataset access individually and build your local cohort with:
-   ```bash
-   python3 scripts/build_er_cohort.py --source /path/to/your/ReXGradient
-   ```
+- **Default:** `./start.sh` generates a small synthetic chest X-ray set on first launch if `data/er_cohort/` is empty.
+- **Custom folder (`.png`, `.jpg`, `.dcm` + optional CSV):**
+  ```bash
+  python3 scripts/import_custom_cohort.py --images /path/to/cxrs --csv /path/to/reports.csv
+  ```
+- **ReXGradient-160K example:** If you have individual access to [ReXGradient-160K](https://huggingface.co/datasets/rajpurkarlab/ReXGradient-160K), you can sample a local cohort with:
+  ```bash
+  python3 scripts/build_er_cohort.py --source /path/to/ReXGradient
+  ```
 
-*Attribution: Local benchmark examples reference data from the **ReXGradient-160K Data Repository**, sourced from **Gradient Health**, under its Non-Commercial Data Access and Use Agreement.*
+*Attribution: Local benchmark tests used data from the **ReXGradient-160K Data Repository**, sourced from **Gradient Health**, under its Non-Commercial Data Access and Use Agreement.*
 
----
+## Disclaimer & License
 
-<details>
-<summary><b>Technical Architecture &amp; Useful Commands</b></summary>
+For educational and research use only. Not a medical device and not intended for clinical diagnosis or patient care. Automated RADPEER scoring is an unvalidated proxy.
 
-### Services (`pacs-net`)
-| Component | Container | Purpose / Access |
-|---|---|---|
-| **Web App (Pipeline, Validation Tool, Embedded PACS & Airflow)** | `openrad-dashboard` | `http://localhost:8500` |
-| **Virtual X-Ray Rooms 1–3** | `openrad-dashboard` / `openrad-xray-sim` | `XRAY_ROOM_01..03` (`DIMSE C-STORE` → `:4242`) |
-| **PACS Server + OHIF v3** | `openrad-pacs` (Orthanc) | `ORTHANC_PACS` (`:4242` DIMSE, `:8042` DICOMweb & OHIF) |
-| **Workflow Orchestrator** | `openrad-airflow` (Apache Airflow) | `er_cxr_triage` DAG + `gpu_pool (slots=1)` (`:8081`, `admin`/`admin`) |
-| **Inference Engine** | `openrad-llama` + `openrad-inference` | `llama.cpp` CUDA (`medgemma-2-E4B-it-GGUF:Q4_K_M`) + FastAPI (`:8000`) |
-| **Database** | `openrad-postgres` (PostgreSQL 16) | `orthanc`, `airflow`, and `openrad_audit` (`:5433`) |
-
-### Helpful Commands
-```bash
-# Re-record a 1080p highlight video & GIF directly from your running stack
-uv run --with playwright python3 scripts/record_demo.py --images 3 --gif
-
-# Run an offline batch RADPEER benchmark against ./data/er_cohort
-python3 scripts/benchmark_cohort.py
-
-# Stop containers (preserves downloaded model weights in Docker volumes)
-docker compose -f docker-compose.yml -f docker-compose.llamacpp.yml down
-```
-
-</details>
-
----
-
-## License
-
-Code is released under the [MIT License](LICENSE). Third-party models (`google/medgemma-2-E4B-it`, subject to Google's HAI-DEF terms) and any user-supplied datasets remain subject to their respective licenses.
+Code is released under the [MIT License](LICENSE). Model weights and user-provided datasets remain under their respective licenses.

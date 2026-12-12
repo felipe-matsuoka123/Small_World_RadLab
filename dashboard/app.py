@@ -1,5 +1,5 @@
 """
-OpenRad ER — Centralized Live Pipeline & ACR RADPEER Evaluation Server (Port 8500)
+Small World Rad Lab — Centralized Live Pipeline & ACR RADPEER Evaluation Server (Port 8500)
 ----------------------------------------------------------------------------------
 Routes:
   - `/`         : Live animated ER pipeline visualizer (X-Ray Rooms -> PACS -> Human Radiologist
@@ -43,7 +43,7 @@ UI_DIR = Path(__file__).resolve().parent
 PIPELINE_HTML_PATH = UI_DIR / "pipeline_ui.html"
 REPORTS_HTML_PATH = UI_DIR / "reports_ui.html"
 
-app = FastAPI(title="OpenRad ER — Live Pipeline & RADPEER", version="1.0.0")
+app = FastAPI(title="Small World Rad Lab", version="1.0.0")
 
 
 class PipelineEventIn(BaseModel):
@@ -479,7 +479,7 @@ def _embed_wrapper_html(title: str, iframe_url: str, hint: str = "") -> str:
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>OpenRad ER — {title}</title>
+<title>Small World Rad Lab — {title}</title>
 <style>
   * {{ box-sizing: border-box; margin: 0; padding: 0; }}
   body {{
@@ -511,7 +511,7 @@ def _embed_wrapper_html(title: str, iframe_url: str, hint: str = "") -> str:
 <header>
   <div class="left">
     <a class="btn" href="/">← Pipeline</a>
-    <h1>OpenRad ER</h1>
+    <h1>Small World Rad Lab</h1>
     <span class="sep">/</span>
     <span class="sub">{title}</span>
   </div>

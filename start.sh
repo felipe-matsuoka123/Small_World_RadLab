@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# OpenRad ER — One-Command Local Launcher
+# Small World Rad Lab — One-Command Local Launcher
 # Usage:
 #   ./start.sh          (default: CPU mock mode — works on any laptop, no GPU or HF_TOKEN needed)
 #   ./start.sh mock     (CPU mock mode)
@@ -35,14 +35,14 @@ require_hf_token() {
 # 2. Launch Docker Compose in mock, llama.cpp (fast GGUF CUDA), or PyTorch GPU mode
 if [ "$MODE" = "llama" ] || [ "$MODE" = "llamacpp" ]; then
   require_hf_token
-  echo "Starting OpenRad ER in Fast llama.cpp CUDA Mode (MedGemma 2 E4B GGUF + Thinking)..."
+  echo "Starting Small World Rad Lab in Fast llama.cpp CUDA Mode (MedGemma 2 E4B GGUF)..."
   docker compose -f docker-compose.yml -f docker-compose.llamacpp.yml up -d --build
 elif [ "$MODE" = "gpu" ]; then
   require_hf_token
-  echo "Starting OpenRad ER in Local GPU Mode (MedGemma-2-E4B-IT 4-bit NF4)..."
+  echo "Starting Small World Rad Lab in Local GPU Mode (MedGemma-2-E4B-IT 4-bit NF4)..."
   docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --build
 else
-  echo "Starting OpenRad ER in CPU Mock Mode (zero GPU / no token required)..."
+  echo "Starting Small World Rad Lab in CPU Mock Mode (no GPU or token required)..."
   docker compose up -d --build
 fi
 
@@ -63,6 +63,6 @@ if [ "${PRIOR_COUNT:-0}" = "0" ]; then
 fi
 
 echo ""
-echo "OpenRad ER is ready!"
+echo "Small World Rad Lab is ready!"
 echo "  Open the app at : http://localhost:8500"
 echo "    (Includes Pipeline, Validation Tool + OHIF v3, Embedded Orthanc PACS & Airflow)"

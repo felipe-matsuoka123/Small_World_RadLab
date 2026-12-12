@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-OpenRad ER — Automated Highlight Video Director (Playwright CDP + FFmpeg)
+Small World Rad Lab — Automated Highlight Video Director (Playwright CDP + FFmpeg)
 =========================================================================
 Records a crisp 1080p highlight reel of the live OpenRad ER pipeline with:
   - Vector-sharp native CSS camera close-ups & smooth pans (zero pixelation)
@@ -633,7 +633,7 @@ def main() -> int:
                 page,
                 captions,
                 "01",
-                "OpenRad ER — Local Shadow AI Pipeline",
+                "Small World Rad Lab",
                 f"Launching {batch_n} virtual ER chest X-rays through a local PACS and AI lab",
             )
             sleep_page(page, 1.3)

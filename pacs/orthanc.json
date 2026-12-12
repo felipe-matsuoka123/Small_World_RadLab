@@ -1,5 +1,5 @@
 {
-  "Name": "OpenRad Overnight ER PACS",
+  "Name": "Small World Rad Lab PACS",
   "DicomAet": "ORTHANC_PACS",
   "DicomPort": 4242,
   "DicomCheckCalledAet": false,
