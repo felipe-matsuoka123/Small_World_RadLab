@@ -267,12 +267,11 @@ function renderList() {
   el.innerHTML = rows.map(s => {
     const sel = s.id === selectedId ? "selected" : "";
     const rp = s.radpeer_score || 1;
-    const prior = s.prior_accession ? '<span class="pill pill-prior">Prior</span>' : '';
     return `
       <div class="item rp-${rp} ${sel}" onclick="selectStudy(${s.id})">
         <div class="item-top">
           <span class="item-name">${esc((s.patient_name || s.patient_id).replace("^", ", "))}</span>
-          <div style="display:flex;gap:4px;">${prior}<span class="pill pill-${rp}">RP ${rp}</span></div>
+          <div style="display:flex;gap:4px;"><span class="pill pill-${rp}">RP ${rp}</span></div>
         </div>
         <div class="item-sub">${esc(s.indication || s.study_description || "Chest X-Ray")}</div>
       </div>
@@ -318,7 +317,6 @@ function renderDetail() {
             ${comparePrior ? '✓ Comparing Prior in OHIF' : 'Compare Prior in OHIF'}
           </button>
         ` : ""}
-        <a class="btn" href="${ohifUrl}" target="_blank">Pop Out OHIF ↗</a>
       </div>
     </div>
 
@@ -350,6 +348,10 @@ function renderDetail() {
 
       <div class="card">
         <div class="reports-col">
+          <div>
+            <div class="sec-lbl" style="color:#a1a1aa;">Clinical Indication</div>
+            <div class="text-box">${esc(s.indication || "Not provided")}</div>
+          </div>
           <div>
             <div class="sec-lbl" style="color:#6ee7b7;">Human Radiologist Report</div>
             <div class="text-box">${esc(s.final_findings || "")}\n\n<b>Impression:</b>\n${esc(s.final_impression || "")}</div>

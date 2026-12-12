@@ -17,11 +17,7 @@ if [ ! -f data/er_cohort/cohort_manifest.json ]; then
   python3 scripts/generate_demo_cohort.py
 fi
 
-# 2. Launch Docker Compose in mock, llama.cpp (fast GGUF CUDA), or PyTorch GPU mode
-if [ "$MODE" = "llama" ] || [ "$MODE" = "llamacpp" ]; then
-  echo "Starting OpenRad ER in Fast llama.cpp CUDA Mode (MedGemma 2 E4B GGUF + Thinking)..."
-  docker compose -f docker-compose.yml -f docker-compose.llamacpp.yml up -d --build
-elif [ "$MODE" = "gpu" ]; then
+require_hf_token() {
   if [ ! -f .env ]; then
     cp .env.example .env
     echo "Created .env from .env.example."
@@ -30,9 +26,19 @@ elif [ "$MODE" = "gpu" ]; then
     exit 1
   fi
   if grep -q "hf_paste_your_token_here" .env || ! grep -q "^HF_TOKEN=hf_" .env; then
-    echo "ERROR: Please set a valid HF_TOKEN=hf_... in .env before running GPU mode."
+    echo "ERROR: Please set a valid HF_TOKEN=hf_... in .env before running GPU/llama mode."
+    echo "Accept model terms at: https://huggingface.co/google/medgemma-2-E4B-it"
     exit 1
   fi
+}
+
+# 2. Launch Docker Compose in mock, llama.cpp (fast GGUF CUDA), or PyTorch GPU mode
+if [ "$MODE" = "llama" ] || [ "$MODE" = "llamacpp" ]; then
+  require_hf_token
+  echo "Starting OpenRad ER in Fast llama.cpp CUDA Mode (MedGemma 2 E4B GGUF + Thinking)..."
+  docker compose -f docker-compose.yml -f docker-compose.llamacpp.yml up -d --build
+elif [ "$MODE" = "gpu" ]; then
+  require_hf_token
   echo "Starting OpenRad ER in Local GPU Mode (MedGemma-2-E4B-IT 4-bit NF4)..."
   docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --build
 else
@@ -58,8 +64,5 @@ fi
 
 echo ""
 echo "OpenRad ER is ready!"
-echo "  Main App (Pipeline + Reports) : http://localhost:8500"
-echo "  OHIF DICOM Viewer v3          : http://localhost:8042/ohif/"
-echo "  Orthanc PACS Explorer         : http://localhost:8042/ui/app/"
-echo "  Apache Airflow DAG UI         : http://localhost:8081  (admin / admin)"
-echo "  Inference Service Health      : http://localhost:8000/health"
+echo "  Open the app at : http://localhost:8500"
+echo "    (Includes Pipeline, Validation Tool + OHIF v3, Embedded Orthanc PACS & Airflow)"

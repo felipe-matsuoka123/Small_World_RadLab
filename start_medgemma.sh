@@ -1,3 +1,3 @@
 #!/usr/bin/env bash
 set -euo pipefail
-exec "$(dirname "$0")/start.sh" gpu
+exec "$(dirname "$0")/start.sh" llama
