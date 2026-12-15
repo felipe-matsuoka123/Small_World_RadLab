@@ -57,19 +57,19 @@ Once the containers are up, open http://localhost:8500. Everything (Pipeline, Va
 
 ## Using your own chest X-rays
 
-No clinical images are stored in this repository (`data/er_cohort/` is git-ignored). See [data/README.md](data/README.md) for details, or use one of these options:
+No clinical images are included in this repository. On first launch, `./start.sh` generates a small synthetic set automatically so you can test the pipeline right away.
 
-- Synthetic default: if `data/er_cohort/` is empty, `./start.sh` generates a small synthetic set on first launch.
-- Custom folder (.png, .jpg, or .dcm, plus an optional CSV of reference reports):
-  ```bash
-  python3 scripts/import_custom_cohort.py --images /path/to/cxrs --csv /path/to/reports.csv
-  ```
-- ReXGradient-160K: if you have individual access to [ReXGradient-160K](https://huggingface.co/datasets/rajpurkarlab/ReXGradient-160K), you can build a local sample cohort with:
-  ```bash
-  python3 scripts/build_er_cohort.py --source /path/to/ReXGradient
-  ```
+To load your own folder of images (.png, .jpg, or .dcm) with an optional CSV of reports, or to sample a local ReXGradient-160K cohort if you have individual access, see [data/README.md](data/README.md) or run:
 
-Attribution: Local tests used data from the ReXGradient-160K Data Repository, sourced from Gradient Health, under its Non-Commercial Data Access and Use Agreement.
+```bash
+# Import your own folder of de-identified chest X-rays
+python3 scripts/import_custom_cohort.py --images /path/to/cxrs --csv /path/to/reports.csv
+
+# Or build a local sample from ReXGradient-160K
+python3 scripts/build_er_cohort.py --source /path/to/ReXGradient
+```
+
+Local tests used data from the ReXGradient-160K Data Repository, sourced from Gradient Health, under its Non-Commercial Data Access and Use Agreement.
 
 ## Services
 
