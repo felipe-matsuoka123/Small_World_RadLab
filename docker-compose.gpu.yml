@@ -2,7 +2,7 @@
 # google/medgemma-2-E4B-it (4-bit NF4) running on the local RTX 4060 (8 GB VRAM).
 #
 # Usage after rebooting & setting HF_TOKEN in .env:
-#   ./start_medgemma.sh
+#   ./start.sh gpu
 # or:
 #   docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --build
 

@@ -9,6 +9,9 @@ data/benchmarks/
 data/cxr_pool/
 demo_output/
 
+# Local agent instructions
+GEMINI.md
+
 # Python / OS artifacts
 __pycache__/
 *.py[cod]
