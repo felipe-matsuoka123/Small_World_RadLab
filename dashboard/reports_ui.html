@@ -148,15 +148,48 @@
     padding: 10px 16px; border-radius: 8px; font-weight: 600; font-size: 13px;
     display: none; z-index: 100;
   }
+  .filters { padding:12px; display:grid; gap:8px }
+  .filters>* { background:var(--card); border:1px solid var(--border); border-radius:8px; padding:9px; font:13px system-ui; min-width:0 }
+  .item { text-align:left; color:var(--text); flex:none; font:inherit }
+  .item.selected { background:#132634 }
+  .empty h2 { font-size:20px; color:var(--text); margin-bottom:6px }
+  .empty a { display:inline-block; margin-top:20px }
+  .text-box { font-size:14px; line-height:1.65; overflow-wrap:anywhere }
+  .workspace-grid { grid-template-columns:minmax(380px,var(--viewer,55%)) minmax(320px,1fr) }
+  .head-actions { flex-wrap:wrap; align-items:center }
+  .head-actions label,.reports-col label { color:var(--muted); font-size:13px }
+  input { accent-color:var(--cyan); vertical-align:middle }
+  .card:fullscreen { background:#09090b }
+  .reports-col.synced .report { min-height:120px; flex:1; display:flex; flex-direction:column }
+  .synced .text-box { overflow:auto }
+  .synced>div:not(.report) { flex:none }
+  .ohif-frame { min-height:360px }
+  @media(max-width:1100px) {
+    .workspace-grid { display:flex; flex-direction:column }
+    .workspace-grid .card { flex:none }
+    .head-actions label { display:none }
+    .reports-col.synced .report { flex:none; height:280px }
+  }
+  @media(max-width:760px) {
+    .layout { display:flex; flex-direction:column; overflow:auto }
+    .sidebar { flex:none; max-height:240px }
+    .main { overflow:visible; padding:14px; min-height:auto }
+    .filters { grid-template-columns:1fr 1fr; padding:6px 10px }
+    .head-row { flex-wrap:wrap }
+    .empty { padding:35px 0 }
+  }
 </style>
+<link rel="stylesheet" href="/lab.css">
 </head>
 <body>
 <header>
   <div class="brand">
-    <a class="btn" href="/">← Pipeline</a>
+    <svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="#38bdf8" stroke-width="1.8" aria-hidden="true">
+      <path d="M13 2 24 8 13 14 2 8Z" fill="#38bdf8" fill-opacity=".2"/>
+      <path d="m2 13 11 6 11-6M2 18l11 6 11-6"/>
+    </svg>
     <h1>Small World Rad Lab</h1>
-    <span class="brand-sep">/</span>
-    <span class="page-title">Validation Tool</span>
+    <nav><a href="/">Pipeline</a><a href="/reports" aria-current="page">Validation</a></nav>
   </div>
 
   <div class="score-bar">
@@ -164,7 +197,10 @@
     <div class="stat">RADPEER 2 <b id="k-2" style="color:#fde68a;">0</b></div>
     <div class="stat">RADPEER 3 <b id="k-3" style="color:#fca5a5;">0</b></div>
     <div class="stat">Agreement <b id="k-pct" style="color:#38bdf8;">—</b></div>
-    <button class="btn" id="btn-reset" onclick="resetLab()" title="Clear experiment studies from PACS, OHIF, and Validation Tool">Reset</button>
+    <button class="btn more" popovertarget="options" aria-label="Lab options">•••</button>
+    <div popover id="options">
+      <button id="btn-reset" onclick="resetLab()">Reset lab…</button>
+    </div>
   </div>
 </header>
 
@@ -174,14 +210,20 @@
       <span>Evaluated Exams</span>
       <span id="c-eval">0</span>
     </div>
+    <div class="filters">
+      <input id="search" type="search" placeholder="Search exams" aria-label="Search exams" oninput="filterChanged()">
+      <select id="score" aria-label="Filter by RADPEER" onchange="filterChanged()">
+        <option value="">All scores</option>
+        <option value="1">RADPEER 1</option>
+        <option value="2">RADPEER 2</option>
+        <option value="3">RADPEER 3</option>
+      </select>
+    </div>
     <div class="list" id="study-list"></div>
   </aside>
 
   <main class="main" id="detail">
-    <div class="empty">
-      No evaluated reports yet.<br/>
-      Go to <a href="/" style="color:#38bdf8;">Pipeline</a> and click <b>Run</b> — report generation and RADPEER grading run automatically.
-    </div>
+    <div class="empty">Loading exams…</div>
   </main>
 </div>
 
@@ -233,6 +275,8 @@ function toggleComparePrior() {
 }
 
 async function resetLab() {
+  document.getElementById("options").hidePopover();
+  if (!confirm("Reset the lab? This clears experiment studies and validation results.")) return;
   const btn = document.getElementById("btn-reset");
   btn.disabled = true;
   toast("Clearing PACS, OHIF, and Validation Tool...");
@@ -257,36 +301,56 @@ function buildOhifUrl(s) {
   return `${publicOrthanc}/ohif/viewer?StudyInstanceUIDs=${uids.map(encodeURIComponent).join(",")}`;
 }
 
+let listMarkup = "";
+function visibleExams() {
+  const query = document.getElementById("search").value.trim().toLowerCase();
+  const score = document.getElementById("score").value;
+  return evaluatedList().filter(s => (!score || String(s.radpeer_score) === score) &&
+    [s.patient_name, s.patient_id, s.accession_number, s.indication, s.study_description]
+      .join(" ").replaceAll("^", " ").toLowerCase().includes(query));
+}
+
+function filterChanged() {
+  const rows = visibleExams();
+  document.getElementById("c-eval").textContent = rows.length;
+  selectStudy(rows.some(x => x.id === selectedId) ? selectedId : rows[0]?.id ?? null);
+}
+
 function renderList() {
   const el = document.getElementById("study-list");
-  const rows = evaluatedList();
+  const rows = visibleExams();
   if (!rows.length) {
-    el.innerHTML = '<div style="color:var(--muted);padding:24px;text-align:center;font-size:13px;">No evaluated exams yet.</div>';
+    listMarkup = "";
+    el.innerHTML = '<div style="color:var(--muted);padding:24px;text-align:center;font-size:13px;">No exams to display.</div>';
     return;
   }
-  el.innerHTML = rows.map(s => {
+  const markup = rows.map(s => {
     const sel = s.id === selectedId ? "selected" : "";
     const rp = s.radpeer_score || 1;
     return `
-      <div class="item rp-${rp} ${sel}" onclick="selectStudy(${s.id})">
+      <button class="item rp-${rp} ${sel}" onclick="selectStudy(${s.id})">
         <div class="item-top">
           <span class="item-name">${esc((s.patient_name || s.patient_id).replace("^", ", "))}</span>
           <div style="display:flex;gap:4px;"><span class="pill pill-${rp}">RP ${rp}</span></div>
         </div>
         <div class="item-sub">${esc(s.indication || s.study_description || "Chest X-Ray")}</div>
-      </div>
+      </button>
     `;
   }).join("");
+  if (listMarkup !== markup) {
+    el.innerHTML = markup;
+    listMarkup = markup;
+  }
 }
 
 function renderDetail() {
   const el = document.getElementById("detail");
   const s = evaluatedList().find(x => x.id === selectedId);
   if (!s) {
-    if (lastRenderedKey !== "__empty__") {
-      lastRenderedKey = "__empty__";
-      el.innerHTML = '<div class="empty">No evaluated reports yet.<br/>Go to <a href="/" style="color:#38bdf8;">Pipeline</a> and click <b>Run</b> to watch report generation and RADPEER evaluation run automatically.</div>';
-    }
+    lastRenderedKey = null;
+    el.innerHTML = evaluatedList().length
+      ? '<div class="empty"><h2>No matching exams</h2>Try another search or score.</div>'
+      : '<div class="empty"><h2>No evaluated reports yet</h2>Run a batch to compare radiologist and shadow AI reports.<br><a class="btn btn-primary" href="/">Go to pipeline →</a></div>';
     return;
   }
 
@@ -312,6 +376,8 @@ function renderDetail() {
     <div class="head-row">
       <h2>${esc((s.patient_name || s.patient_id).replace("^", ", "))}</h2>
       <div class="head-actions">
+        <label>Viewer width <input type="range" min="40" max="65" value="55"
+          oninput="document.querySelector('.workspace-grid').style.setProperty('--viewer',this.value+'%')"></label>
         ${hasPriorUid ? `
           <button class="btn ${comparePrior ? 'btn-active' : ''}" onclick="toggleComparePrior()">
             ${comparePrior ? '✓ Comparing Prior in OHIF' : 'Compare Prior in OHIF'}
@@ -331,6 +397,7 @@ function renderDetail() {
     <div class="workspace-grid">
       <div class="card">
         <div class="viewer-bar">
+          <button class="btn" onclick="document.fullscreenElement ? document.exitFullscreen() : this.closest('.card').requestFullscreen()">Toggle fullscreen</button>
           <div style="display:flex;align-items:center;gap:8px;">
             <span class="viewer-tag">OHIF v3 · DICOMweb :8042</span>
             ${comparePrior && hasPriorUid ? '<span class="pill pill-prior">Current + Prior</span>' : ''}
@@ -348,15 +415,16 @@ function renderDetail() {
 
       <div class="card">
         <div class="reports-col">
+          <label><input type="checkbox" onchange="this.parentElement.parentElement.classList.toggle('synced',this.checked)"> Sync report scrolling</label>
           <div>
             <div class="sec-lbl" style="color:#a1a1aa;">Clinical Indication</div>
             <div class="text-box">${esc(s.indication || "Not provided")}</div>
           </div>
-          <div>
+          <div class="report">
             <div class="sec-lbl" style="color:#6ee7b7;">Human Radiologist Report</div>
             <div class="text-box">${esc(s.final_findings || "")}\n\n<b>Impression:</b>\n${esc(s.final_impression || "")}</div>
           </div>
-          <div>
+          <div class="report">
             <div class="sec-lbl" style="color:#38bdf8;">MedGemma Shadow Report</div>
             <div class="text-box">${esc(s.findings || "")}\n\n<b>Impression:</b>\n${esc(s.impression || "")}</div>
           </div>
@@ -365,29 +433,33 @@ function renderDetail() {
       </div>
     </div>
   `;
+  const boxes = el.querySelectorAll(".report .text-box");
+  for (const box of boxes) {
+    box.onscroll = () => {
+      if (!box.closest(".synced")) return;
+      const other = box === boxes[0] ? boxes[1] : boxes[0];
+      const ratio = box.scrollTop / Math.max(1, box.scrollHeight - box.clientHeight);
+      const target = ratio * (other.scrollHeight - other.clientHeight);
+      if (Math.abs(other.scrollTop - target) > 1) other.scrollTop = target;
+    };
+  }
 }
 
 async function refresh() {
   try {
     const res = await fetch("/api/studies");
+    if (!res.ok) throw Error("Cannot load exams");
     const data = await res.json();
     publicOrthanc = data.public_orthanc_url || publicOrthanc;
     allStudies = data.studies || [];
     const k = data.kpis || {};
-    const rows = evaluatedList();
 
     document.getElementById("k-1").textContent = k.radpeer_1 ?? 0;
     document.getElementById("k-2").textContent = k.radpeer_2 ?? 0;
     document.getElementById("k-3").textContent = k.radpeer_3 ?? 0;
     document.getElementById("k-pct").textContent = k.concur_pct != null ? `${k.concur_pct}%` : "—";
-    document.getElementById("c-eval").textContent = rows.length;
-
-    if ((selectedId === null || !rows.some(x => x.id === selectedId)) && rows.length > 0) {
-      selectedId = rows[0].id;
-    }
-    renderList();
-    renderDetail();
-  } catch (e) { console.error(e); }
+    filterChanged();
+  } catch (e) { toast("Cannot refresh exams. Retrying…"); console.error(e); }
 }
 
 refresh();

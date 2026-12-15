@@ -457,6 +457,11 @@ def reset_experiment_artifacts() -> dict:
     }
 
 
+@app.get("/lab.css")
+def lab_styles() -> Response:
+    return Response((UI_DIR / "lab.css").read_bytes(), media_type="text/css")
+
+
 @app.get("/", response_class=HTMLResponse)
 def index() -> HTMLResponse:
     return HTMLResponse(content=PIPELINE_HTML_PATH.read_text(encoding="utf-8"))

@@ -1,0 +1,36 @@
+:root {
+  color-scheme: dark;
+  --bg: #09090b;
+  --surface: #101014;
+  --card: #17181e;
+  --border: #2b2d35;
+  --muted: #a4adbd;
+  --text: #f4f4f5;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+}
+body { height:100dvh; font-family:Inter,system-ui,sans-serif; font-variant-numeric:tabular-nums }
+header { flex-wrap:wrap; gap:10px; padding:12px 22px; flex:none }
+.brand h1 { font-size:17px; letter-spacing:-.5px }
+nav { display:flex; gap:4px; margin-left:14px }
+nav a,.btn,#options button { font:600 13px system-ui; border-radius:8px; padding:8px 12px; text-decoration:none }
+nav a { color:var(--muted) }
+nav a:hover,nav a[aria-current],#options button:hover { background:#22252d; color:white }
+.btn { background:var(--card); border:1px solid var(--border); color:var(--text); cursor:pointer }
+.btn-primary,.btn-primary:hover { background:#55c6fa; color:#051420; border-color:transparent }
+.btn-primary:hover { background:#89d9ff }
+.more { anchor-name:--menu }
+#options { margin:0; inset:64px 20px auto auto; background:var(--surface); padding:5px; border:1px solid var(--border); border-radius:10px }
+@supports (top:anchor(bottom)) {
+  #options { position-anchor:--menu; top:calc(anchor(bottom) + 6px); right:anchor(right) }
+}
+#options button { background:none; color:#fda4af; border:none; cursor:pointer }
+:focus-visible { outline:2px solid var(--cyan); outline-offset:2px }
+@media(max-width:720px) {
+  header { padding:10px }
+  .brand,.actions,.score-bar { flex-wrap:wrap }
+  nav { margin:0 }
+}
+@media(prefers-reduced-motion:reduce) {
+  *,*::before,*::after { animation:none!important; transition:none!important }
+}
+

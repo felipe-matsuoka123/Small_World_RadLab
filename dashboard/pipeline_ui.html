@@ -711,32 +711,141 @@
     align-items: center;
     gap: 8px;
   }
+  .run-group { background:none; border:0; padding:0; flex-wrap:wrap }
+  #health { font-size:12px; color:#fbbf24 }
+  #health.online { color:#6ee7b7 }
+  #health::before { content:"● "; font-size:10px }
+  .stepper { display:flex; align-items:center; background:var(--card); border:1px solid var(--border); border-radius:8px }
+  .stepper button { font-size:18px; width:32px; height:34px; border:none; background:none; color:var(--muted); cursor:pointer }
+  .stepper button:disabled { opacity:.35; cursor:default }
+  .stepper button:hover { color:var(--cyan) }
+  output { font-size:13px; text-align:center; width:70px }
+  .viewport { flex:1; min-height:0; overflow:auto }
+  .stage { height:100%; min-width:1190px; min-height:550px; background:radial-gradient(#23252e 0.8px,transparent 1px) 0 0/20px 20px #0c0d11 }
+  .wire-bg { stroke:#495264; stroke-width:1.6 }
+  #arr-muted path { fill:#727f93 }
+  .wire-flow.active { filter:none!important }
+  .airflow-box { border:1px dashed #424955; background:#10141bcc; left:32%; width:48% }
+  .airflow-title,.edge-pill { font-size:13px; color:#b9c3d2 }
+  .edge-pill,.return-label { background:#0c0d11; border:none; box-shadow:none }
+  .return-label { position:absolute; top:79%; left:24%; transform:translateX(-50%); color:var(--muted); font:12px var(--mono); z-index:4 }
+  .node,.node.room {
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    width:13.4%; padding:10px 5px; background:var(--card); border-radius:12px; cursor:pointer;
+    min-height:144px; gap:4px; box-shadow:0 5px 12px #0003; backdrop-filter:none
+  }
+  .node.room { width:12%; min-height:94px }
+  .node:hover { border-color:#64748b; background:#1c1e26 }
+  .node .icon,.node.room .icon { width:26px; height:26px; margin:0; color:#b6c7dc }
+  #node-gpu .net-tag { font-size:clamp(10px,.85vw,12px) }
+  .node .title { order:1; font-size:14px; font-weight:600 }
+  .net-tag,.sub-task {
+    position:static; transform:none; order:2; font:11px/1.35 var(--mono);
+    padding:0; margin:0; color:#a4adbd; background:none; border:none; box-shadow:none; letter-spacing:0
+  }
+  .state { order:3; font-size:12px; margin:1px 0; background:none; color:#d1d5db }
+  .node>div:has(.node-link) { order:4 }
+  .node-link,.airflow-link { border:none; background:none; padding:2px 5px; margin:0; font-size:12px }
+  .inspect { position:absolute; right:7px; top:7px; border:none; color:#a4adbd; background:none; cursor:pointer; font-size:14px; width:22px }
+  .inspect:hover { color:white }
+  .pkt { width:52px }
+  .pkt img:not([src]) { visibility:hidden }
+  .node.failed { border-color:var(--red) }
+  .failed .state { color:#fca5a5 }
+  .state.complete::before { content:"✓ "; color:var(--green) }
+  .wire-bg:not([marker-end]) { marker-end:url(#arr-muted) }
+  @media(max-height:740px) {
+    .viewport { min-height:340px }
+    body { overflow:auto }
+  }
+  .pkt { box-shadow:0 5px 16px #0007 }
+  .pkt img { max-height:45px }
+  #dock-toggle { text-align:left; padding:9px 24px; background:var(--surface); border:0; border-top:1px solid var(--border); color:var(--text); font:600 13px system-ui; cursor:pointer }
+  #dock-toggle::after { content:"  ⌄"; color:var(--muted) }
+  #dock-toggle[aria-expanded=false]::after { content:"  ⌃" }
+  .perf-dock { height:clamp(132px,17vh,180px); grid-template-columns:minmax(360px,32%) 1fr; border:none; padding:0 24px 14px }
+  .perf-dock[hidden] { display:none }
+  .perf-kpis { height:100% }
+  .kpi { position:relative; align-items:flex-start; flex-direction:column; gap:2px; justify-content:center }
+  .kpi-lbl,.perf-chart-head { font-size:12px }
+  .kpi-val { font-size:18px; font-weight:600 }
+  #memory { position:absolute; bottom:2px; height:4px; width:85%; accent-color:var(--cyan) }
+  .perf-chart-wrap { background:var(--card) }
+  .perf-bars { background:repeating-linear-gradient(0deg,#ffffff08 0 1px,transparent 1px 33%) }
+  #inspector { margin:0 0 0 auto; width:min(390px,100%); height:100%; max-height:none; padding:26px; background:var(--surface); color:var(--text); border:0; border-left:1px solid var(--border) }
+  #inspector::backdrop { background:#03040980 }
+  #inspector form { float:right }
+  #inspector small { color:var(--cyan) }
+  #inspector h2 { margin:8px 0 28px; font-size:21px }
+  #service-data dt { font-size:13px; color:var(--muted); margin:16px 0 4px }
+  #service-data dd,#service-data li { font:13px/1.6 var(--mono); overflow-wrap:anywhere; list-style:none }
+  #service-data h3 { font-size:14px; margin:28px 0 12px }
+  #service-data li { border-top:1px solid var(--border); padding:9px 0 }
+  .leave,.presenting header,.presenting #dock-toggle,.presenting .perf-dock { display:none }
+  .presenting .leave { display:block; position:absolute; top:15px; right:18px; z-index:6 }
+  .presenting.simplified :is(.net-tag,.sub-task) { display:none }
+  .leave [aria-pressed=false] { color:var(--muted) }
+  #caption { display:none }
+  .presenting #caption { display:block; position:absolute; left:24px; top:22px; font-size:14px; color:#b4cce0 }
+  .presenting .node .title { font-size:16px }
+  .presenting .net-tag,.presenting .sub-task { font-size:12px }
+  @media(max-height:800px) {
+    .stage { min-height:510px }
+    .node { gap:2px; padding:6px 4px; min-height:132px }
+    .airflow-head { padding-top:5px }
+  }
+  @media(max-width:820px) {
+    .perf-dock { display:block; overflow:auto; padding:0 10px }
+    .perf-kpis { margin-bottom:12px }
+    .perf-chart-wrap { min-width:480px }
+  }
+
 </style>
+<link rel="stylesheet" href="/lab.css">
 </head>
 <body>
 <header>
   <div class="brand">
+    <svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="#38bdf8" stroke-width="1.8" aria-hidden="true">
+      <path d="M13 2 24 8 13 14 2 8Z" fill="#38bdf8" fill-opacity=".2"/>
+      <path d="m2 13 11 6 11-6M2 18l11 6 11-6"/>
+    </svg>
     <h1>Small World Rad Lab</h1>
+    <nav><a href="/" aria-current="page">Pipeline</a><a href="/reports">Validation</a></nav>
   </div>
 
   <div class="actions">
     <div class="run-group">
-      <div class="slider-wrap">
-        <input type="range" id="batch-slider" min="1" max="10" value="3" oninput="updateSliderLabel()" />
-        <span class="slider-val" id="batch-label">3 images</span>
+      <span id="health" role="status">Checking inference</span>
+      <div class="stepper">
+        <button aria-label="Remove image" onclick="stepBatch(-1)">−</button>
+        <input type="hidden" id="batch-slider" value="3">
+        <output id="batch-label">3 images</output>
+        <button aria-label="Add image" onclick="stepBatch(1)">+</button>
       </div>
       <label class="think-toggle" title="Toggle MedGemma 2 chain-of-thought reasoning">
         <input type="checkbox" id="chk-thinking" onchange="toggleThinking()" />
         <span class="think-switch"></span>
         <span class="think-lbl">Thinking</span>
       </label>
-      <button class="btn btn-primary" id="btn-run" onclick="runBatch()">Run</button>
+      <button class="btn btn-primary" id="btn-run" onclick="runBatch()">Run batch</button>
     </div>
-    <button class="btn" id="btn-reset" onclick="resetLab()" title="Clear experiment studies from PACS, OHIF, and Validation Tool">Reset</button>
+    <button class="btn" id="present" onclick="present()" title="Presentation mode (P)" aria-label="Presentation mode">⛶</button>
+    <button class="btn more" popovertarget="options" aria-label="Lab options">•••</button>
+    <div popover id="options">
+      <button id="btn-reset" onclick="resetLab()">Reset lab…</button>
+    </div>
   </div>
 </header>
 
+<div class="viewport">
 <main class="stage">
+  <div class="leave">
+    <button class="btn" aria-pressed="true" onclick="this.setAttribute('aria-pressed', !document.body.classList.toggle('simplified'))">Metadata</button>
+    <button class="btn" onclick="present()">Exit presentation</button>
+  </div>
+  <div id="caption"></div>
+  <span class="return-label">STOW-RS · Series 900</span>
   <!-- Apache Airflow Orchestration Box -->
   <div class="airflow-box" id="airflow-box">
     <div class="airflow-head">
@@ -749,7 +858,7 @@
           <path d="M32 32 L6 32 C6 20 14 12 25 16 L32 32 Z" fill="#E43921"/>
           <circle cx="32" cy="32" r="4.5" fill="#000000"/>
         </svg>
-        <span class="airflow-title">Apache Airflow</span>
+        <span class="airflow-title">Apache Airflow · Shadow AI workflow</span>
       </div>
       <div class="airflow-actions">
         <a class="airflow-link" href="/airflow" title="Open Apache Airflow Dashboard (admin / admin)">Open Airflow ↗</a>
@@ -771,49 +880,49 @@
     </defs>
 
     <!-- 3 X-Ray Rooms -> PACS Server -->
-    <path class="wire-bg" d="M 155 124 C 192 124, 195 256, 212 256" />
-    <path id="f-r1" class="wire-flow" d="M 155 124 C 192 124, 195 256, 212 256" />
+    <path class="wire-bg" d="M 155 124 C 192 124, 195 256, 200 256" />
+    <path id="f-r1" class="wire-flow" d="M 155 124 C 192 124, 195 256, 200 256" />
 
-    <path class="wire-bg" d="M 155 265 L 212 265" />
-    <path id="f-r2" class="wire-flow" d="M 155 265 L 212 265" />
+    <path class="wire-bg" d="M 155 265 L 200 265" />
+    <path id="f-r2" class="wire-flow" d="M 155 265 L 200 265" />
 
-    <path class="wire-bg" d="M 155 405 C 192 405, 195 274, 212 274" />
-    <path id="f-r3" class="wire-flow" d="M 155 405 C 192 405, 195 274, 212 274" />
+    <path class="wire-bg" d="M 155 405 C 192 405, 195 274, 200 274" />
+    <path id="f-r3" class="wire-flow" d="M 155 405 C 192 405, 195 274, 200 274" />
 
     <!-- TOP BRANCH: Human Radiologist (PACS -> Radiologist Report) -->
-    <path class="wire-bg" marker-end="url(#arr-muted)" d="M 282 204 C 308 103, 370 103, 793 103" />
-    <path id="f-clinical" class="wire-flow done" marker-end="url(#arr-green)" d="M 282 204 C 308 103, 370 103, 793 103" />
+    <path class="wire-bg" marker-end="url(#arr-muted)" d="M 282 204 C 308 103, 370 103, 782 103" />
+    <path id="f-clinical" class="wire-flow done" marker-end="url(#arr-green)" d="M 282 204 C 308 103, 370 103, 782 103" />
 
     <!-- BOTTOM BRANCH (Airflow DAG): PACS -> PACS Download -> MedGemma AI -> Save to PACS -->
-    <path class="wire-bg" marker-end="url(#arr-muted)" d="M 352 284 C 378 326, 392 335, 412 335" />
-    <path id="f-pacs" class="wire-flow" marker-end="url(#arr-cyan)" d="M 352 284 C 378 326, 392 335, 412 335" />
+    <path class="wire-bg" marker-end="url(#arr-muted)" d="M 352 284 C 378 326, 392 335, 398 335" />
+    <path id="f-pacs" class="wire-flow" marker-end="url(#arr-cyan)" d="M 352 284 C 378 326, 392 335, 398 335" />
 
-    <path class="wire-bg" d="M 552 335 L 602 335" />
-    <path id="f-prep" class="wire-flow gpu" d="M 552 335 L 602 335" />
+    <path class="wire-bg" d="M 559 335 L 590 335" />
+    <path id="f-prep" class="wire-flow gpu" d="M 559 335 L 590 335" />
 
-    <path class="wire-bg" d="M 744 335 L 794 335" />
-    <path id="f-ai" class="wire-flow" d="M 744 335 L 794 335" />
+    <path class="wire-bg" d="M 751 335 L 782 335" />
+    <path id="f-ai" class="wire-flow" d="M 751 335 L 782 335" />
 
     <!-- BACKWARD PASS: Save to PACS -> PACS Server -->
     <path class="wire-bg" d="M 864 398 C 864 494, 282 494, 282 342" marker-end="url(#arr-muted)" />
     <path id="f-return" class="wire-flow" d="M 864 398 C 864 494, 282 494, 282 342" marker-end="url(#arr-cyan)" />
 
     <!-- CONVERGENCE INTO VALIDATION TOOL -->
-    <path class="wire-bg" marker-end="url(#arr-muted)" d="M 936 103 C 990 103, 998 200, 1022 206" />
-    <path id="f-rad-rp" class="wire-flow judge" marker-end="url(#arr-cyan)" d="M 936 103 C 990 103, 998 200, 1022 206" />
+    <path class="wire-bg" marker-end="url(#arr-muted)" d="M 936 103 C 990 103, 998 200, 1010 206" />
+    <path id="f-rad-rp" class="wire-flow judge" marker-end="url(#arr-cyan)" d="M 936 103 C 990 103, 998 200, 1010 206" />
 
-    <path class="wire-bg" marker-end="url(#arr-muted)" d="M 936 335 C 990 335, 998 232, 1022 226" />
-    <path id="f-ai-rp" class="wire-flow judge" marker-end="url(#arr-cyan)" d="M 936 335 C 990 335, 998 232, 1022 226" />
+    <path class="wire-bg" marker-end="url(#arr-muted)" d="M 936 335 C 990 335, 998 232, 1010 226" />
+    <path id="f-ai-rp" class="wire-flow judge" marker-end="url(#arr-cyan)" d="M 936 335 C 990 335, 998 232, 1010 226" />
   </svg>
 
   <!-- Minimal Edge Labels -->
   <div class="edge-pill" id="pill-rad" style="left:50%; top:11.5%;">
     <span class="live-dot"></span>
-    <span id="pill-rad-txt">Regular Radiologist Workflow</span>
+    <span id="pill-rad-txt">Radiologist workflow</span>
   </div>
 
   <div class="nodes">
-    <!-- 3 X-Ray Rooms (Non-clickable; AE Titles on top) -->
+    <!-- 3 X-Ray Rooms (DICOM sources) -->
     <div class="node room" id="node-XRAY_ROOM_01" style="left:7.5%; top:23%;">
       <div class="net-tag">AE: XRAY_ROOM_01</div>
       <svg class="icon" viewBox="0 0 48 48" fill="none">
@@ -852,7 +961,7 @@
 
     <!-- PACS Server (Orthanc Container) -->
     <div class="node" id="node-pacs" style="left:23.5%; top:49%;">
-      <div class="net-tag">ORTHANC_PACS · :4242/:8042</div>
+      <div class="net-tag">ORTHANC_PACS<br>DIMSE 4242 · HTTP 8042</div>
       <svg class="icon" viewBox="0 0 48 48" fill="none">
         <rect x="8" y="8" width="32" height="10" rx="2.5" fill="rgba(255,255,255,.05)" stroke="currentColor" stroke-width="2"/>
         <rect x="8" y="21" width="32" height="10" rx="2.5" fill="rgba(255,255,255,.05)" stroke="currentColor" stroke-width="2"/>
@@ -860,7 +969,7 @@
         <circle cx="14" cy="13" r="1.8" fill="currentColor"/>
         <circle cx="14" cy="26" r="1.8" fill="currentColor"/>
       </svg>
-      <div class="title">PACS Server</div>
+      <div class="title">Orthanc PACS</div>
       <div class="state" id="st-pacs">0 stored</div>
       <div>
         <a class="node-link" href="/orthanc" title="Open Orthanc PACS Explorer">Open Orthanc ↗</a>
@@ -887,7 +996,7 @@
 
     <!-- AIRFLOW DAG STEP 2: Call MedGemma Docker Container -->
     <div class="node" id="node-gpu" style="left:56%; top:62%;">
-      <div class="net-tag">openrad-inference :8000</div>
+      <div class="net-tag">openrad-inference:8000</div>
       <svg class="icon" id="gpu-svg" viewBox="0 0 48 48" fill="none">
         <rect x="4" y="13" width="40" height="22" rx="4" fill="rgba(255,255,255,.04)" stroke="currentColor" stroke-width="2"/>
         <circle cx="16" cy="24" r="6.5" stroke="currentColor" stroke-width="1.8"/>
@@ -901,7 +1010,7 @@
           <line x1="26.5" y1="24" x2="37.5" y2="24" stroke="currentColor" stroke-width="1.8"/>
         </g>
       </svg>
-      <div class="title">MedGemma AI</div>
+      <div class="title">MedGemma 2</div>
       <div class="sub-task">POST /analyze_cxr</div>
       <div class="state" id="st-gpu">0 analyzed</div>
       <div>
@@ -961,9 +1070,17 @@
   <!-- Traveling Chest X-Ray Film Cards & Radiologist Reading Indicator -->
   <div class="packets" id="packets"></div>
 </main>
+</div>
+<dialog id="inspector" aria-labelledby="service-name">
+  <form method="dialog"><button class="btn">Close</button></form>
+  <small>Service details</small>
+  <h2 id="service-name"></h2>
+  <div id="service-data"></div>
+</dialog>
+<button id="dock-toggle" aria-expanded="true" aria-controls="dock" onclick="toggleDock()">Performance</button>
 
 <!-- Minimalist Run Performance Chart Dock -->
-<section class="perf-dock">
+<section class="perf-dock" id="dock">
   <div class="perf-kpis">
     <div class="kpi">
       <span class="kpi-lbl">Avg Inference <span class="info-tip" data-tip="Mean GPU time MedGemma spends analyzing each chest X-ray and generating the shadow report and bounding boxes.">i</span></span>
@@ -979,7 +1096,7 @@
     </div>
     <div class="kpi">
       <span class="kpi-lbl">GPU VRAM <span class="info-tip" data-tip="Active GPU memory allocated by the quantized MedGemma model out of total available GPU VRAM.">i</span></span>
-      <span class="kpi-val" id="m-vram">—</span>
+      <span class="kpi-val" id="m-vram">—</span><progress hidden id="memory" aria-label="GPU memory used"></progress>
     </div>
   </div>
 
@@ -1084,8 +1201,100 @@ function esc(s) {
   ));
 }
 
-function updateSliderLabel() {
-  const n = Number(document.getElementById("batch-slider").value || 1);
+const drawer = document.getElementById("inspector");
+let snapshot = {};
+let inspected;
+
+function healthStatus(label) {
+  const badge = document.getElementById("health");
+  badge.textContent = label;
+  badge.classList.toggle("online", label === "Inference online");
+}
+
+function renderInspector() {
+  const service = inspected.id.slice(5);
+  const h = snapshot.gpu_health || {};
+  const fields = {
+    "Current state": inspected.querySelector(".state")?.textContent ||
+      (inspected.classList.contains("active") ? "Transmitting" : "Idle"),
+    "Connection": inspected.querySelector(".net-tag")?.innerText,
+    "Operation": inspected.querySelector(".sub-task")?.textContent,
+  };
+  const config = {
+    pacs: { Protocol: "DICOM C-STORE · DICOMweb", Trigger: "OnStableStudy" },
+    download: { DAG: "er_cxr_triage", Output: "De-identified 8-bit PNG" },
+    gpu: { Model:h.model_version, Runtime:h.mode, Thinking:h.thinking_enabled == null ? null : h.thinking_enabled ? "On" : "Off",
+      Queue:document.getElementById("q-count").textContent, "Mean inference":document.getElementById("m-inf").textContent,
+      "GPU memory":document.getElementById("m-vram").textContent, Error:h.load_error },
+    "ai-report": { Output:"DICOM Secondary Capture · Series 900" },
+    "rad-report": { Source:"Reference radiologist report" },
+    radpeer: { Comparison:"Reference and shadow reports", Scale:"RADPEER 1 / 2 / 3" }
+  };
+  Object.assign(fields, config[service] || { Protocol:"16-bit DICOM · C-STORE", Destination:"ORTHANC_PACS" });
+  const stages = {
+    pacs:["PACS_STABLE","LOOP_GUARD"], download:["VALIDATING","DEIDENTIFYING"],
+    gpu:["GPU_QUEUED","GPU_RUNNING","GPU_DONE"], "ai-report":["RENDERING_BOXES","SHADOW_READY"],
+    "rad-report":["RADIOLOGIST_READING","RADIOLOGIST_SIGNED"],
+    radpeer:["RADPEER_GRADING","RADPEER_GRADED"]
+  };
+  const events = (snapshot.events || []).filter(e => stages[service]?.includes(e.stage) || e.source_aet === service).slice(0,8);
+  document.getElementById("service-name").textContent = inspected.querySelector(".title").textContent;
+  document.getElementById("service-data").innerHTML = "<dl>" + Object.entries(fields)
+    .filter(([,v]) => v != null).map(([key,v]) => `<dt>${key}</dt><dd>${esc(String(v))}</dd>`).join("") +
+    "</dl><h3>Recent events</h3><ul>" + (events.map(e =>
+      `<li>${new Date(e.created_at).toLocaleTimeString()} · ${esc(e.stage)} ${esc(e.status || "")}</li>`
+    ).join("") || "<li>No recent events</li>") + "</ul>";
+}
+
+document.querySelectorAll(".node").forEach(node => {
+  const button = document.createElement("button");
+  button.className = "inspect";
+  button.textContent = "ⓘ";
+  button.title = "Inspect " + node.querySelector(".title").textContent;
+  button.setAttribute("aria-label", button.title);
+  node.append(button);
+  node.addEventListener("click", event => {
+    if (event.target.closest(".node-link")) return;
+    inspected = node;
+    renderInspector();
+    drawer.showModal();
+  });
+});
+drawer.onclick = event => {
+  if (event.clientX < drawer.getBoundingClientRect().left) drawer.close();
+};
+
+function toggleDock() {
+  const dock = document.getElementById("dock");
+  dock.hidden = !dock.hidden;
+  document.getElementById("dock-toggle").setAttribute("aria-expanded", String(!dock.hidden));
+}
+
+async function present() {
+  const active = document.body.classList.toggle("presenting");
+  if (!active && document.fullscreenElement) await document.exitFullscreen();
+  if (active) {
+    try { await document.documentElement.requestFullscreen(); }
+    catch { /* Keep the distraction-free layout when fullscreen is unavailable. */ }
+  }
+}
+document.addEventListener("fullscreenchange", () => {
+  if (!document.fullscreenElement) document.body.classList.remove("presenting");
+});
+document.addEventListener("keydown", event => {
+  if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || drawer.open ||
+      event.target.closest("input,textarea,select") || document.querySelector(".modal-backdrop.open")) return;
+  if (event.key.toLowerCase() === "p") present();
+});
+
+
+function stepBatch(delta) {
+  const input = document.getElementById("batch-slider");
+  input.value = Math.min(10, Math.max(1, Number(input.value) + delta));
+  const n = Number(input.value);
+  const buttons = document.querySelectorAll(".stepper button");
+  buttons[0].disabled = n === 1;
+  buttons[1].disabled = n === 10;
   document.getElementById("batch-label").textContent = n === 1 ? "1 image" : `${n} images`;
 }
 
@@ -1135,18 +1344,23 @@ async function runBatch() {
   const count = Number(document.getElementById("batch-slider").value || 1);
   btn.disabled = true;
   try {
-    await fetch("/api/simulate/batch", {
+    const response = await fetch("/api/simulate/batch", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ count, rooms: ROOMS }),
     });
+    if (!response.ok) throw Error("Batch request failed");
     await poll();
+  } catch (error) {
+    alert(error.message);
   } finally {
     setTimeout(() => { btn.disabled = false; }, Math.min(2200, 500 + count * 200));
   }
 }
 
 async function resetLab() {
+  document.getElementById("options").hidePopover();
+  if (!confirm("Reset the lab? This clears experiment studies and validation results.")) return;
   const btn = document.getElementById("btn-reset");
   btn.disabled = true;
   try {
@@ -1186,6 +1400,15 @@ function updateCanvas(studies, counts) {
   const returnActive = stages.has("RENDERING_BOXES") || stages.has("SHADOW_READY") || stages.has("LOOP_GUARD");
   const gradedRecent = stages.has("RADPEER_GRADED");
   const isRadWorking = radReading.length > 0;
+  document.getElementById("caption").textContent =
+    isGrading ? "RADPEER compares both reports" :
+    returnActive ? "Saving the overlay to Orthanc" :
+    running.length ? "MedGemma generates the shadow report" :
+    queued.length ? "Waiting for the inference slot" :
+    dlBusy ? "Preparing a de-identified image" :
+    pacsActive ? "Receiving DICOM studies" :
+    isRadWorking ? "Reading the reference report" :
+    gradedRecent ? "Evaluation complete" : "DICOM acquisition and shadow AI";
   const airflowBusy = dlBusy || queued.length > 0 || running.length > 0 || returnActive;
 
   document.getElementById("airflow-box").classList.toggle("running", airflowBusy);
@@ -1201,8 +1424,8 @@ function updateCanvas(studies, counts) {
   const radPill = document.getElementById("pill-rad");
   radPill.classList.toggle("rad-active", isRadWorking);
   document.getElementById("pill-rad-txt").textContent = isRadWorking
-    ? `Regular Radiologist Workflow · Reading (${radReading.length})`
-    : "Regular Radiologist Workflow";
+    ? `Radiologist workflow · Reading (${radReading.length})`
+    : "Radiologist workflow";
   if (wasRadWorking && !isRadWorking) {
     triggerPulse("node-rad-report");
   }
@@ -1317,8 +1540,8 @@ function updatePackets(studies) {
       : (STAGE_WORD[st.stage] || "...");
 
     requestAnimationFrame(() => {
-      el.style.left = `${pos.x}%`;
-      el.style.top = `${pos.y}%`;
+      el.style.left = `${pos.x === 7.5 ? 16 : pos.x}%`;
+      el.style.top = `${pos.x === 7.5 ? pos.y : pos.y >= 60 ? 90 : pos.y + 22}%`;
       el.style.zIndex = String(15 + clampedIdx);
       el.style.setProperty("--deck-x", `${deckX.toFixed(1)}px`);
       el.style.setProperty("--deck-y", `${deckY.toFixed(1)}px`);
@@ -1368,7 +1591,11 @@ function updatePerformanceChart(allRows, gpuHealth) {
     .reverse();
 
   const gpu = (gpuHealth && gpuHealth.gpu) || {};
-  if (gpu.cuda_available && gpu.vram_total_gb) {
+  const meter = document.getElementById("memory");
+  meter.hidden = !(gpu.cuda_available && gpu.vram_total_gb && gpu.vram_allocated_gb != null);
+  if (!meter.hidden) {
+    meter.max = gpu.vram_total_gb;
+    meter.value = gpu.vram_allocated_gb;
     document.getElementById("m-vram").textContent = `${gpu.vram_allocated_gb ?? 0} / ${gpu.vram_total_gb} GB`;
   } else {
     document.getElementById("m-vram").textContent = (gpuHealth && gpuHealth.mode === "mock") ? "CPU Mock" : "—";
@@ -1419,6 +1646,7 @@ async function poll() {
       fetch("/api/pipeline/state"),
       fetch("/api/studies"),
     ]);
+    if (!pRes.ok || !sRes.ok) throw Error("Dashboard unavailable");
     const pData = await pRes.json();
     const sData = await sRes.json();
     const rows = sData.studies || [];
@@ -1437,6 +1665,17 @@ async function poll() {
     updatePackets(pData.studies || []);
     updateCompletedCard(rows);
     updatePerformanceChart(rows, pData.gpu_health);
+    snapshot = pData;
+    for (const state of document.querySelectorAll(".node .state")) {
+      state.classList.toggle("complete", parseInt(state.textContent, 10) > 0);
+    }
+    const modelFailed = Boolean(pData.gpu_health?.load_error);
+    document.getElementById("node-gpu").classList.toggle("failed", modelFailed);
+    if (modelFailed) document.getElementById("st-gpu").textContent = "Model error";
+    const h = pData.gpu_health;
+    healthStatus(h?.load_error ? "Model error" : h?.mode === "mock" ? "Mock inference" :
+      h?.status === "ok" ? (h.model_loaded === false ? "Model pending" : "Inference online") : "Inference unavailable");
+    if (drawer.open) renderInspector();
 
     if (!thinkingUpdating && pData.gpu_health && typeof pData.gpu_health.thinking_enabled === "boolean") {
       const chk = document.getElementById("chk-thinking");
@@ -1448,7 +1687,10 @@ async function poll() {
     if (pData.gpu_health && typeof pData.gpu_health.custom_prompt === "boolean") {
       updatePromptBtnIndicator(pData.gpu_health.custom_prompt);
     }
-  } catch (e) { console.error(e); }
+  } catch (e) {
+    healthStatus("Live data unavailable");
+    console.error(e);
+  }
 }
 
 let promptState = {
@@ -1600,7 +1842,8 @@ document.addEventListener("keydown", (ev) => {
   }
 });
 
-updateSliderLabel();
+stepBatch(0);
+if (window.innerHeight < 750) toggleDock();
 poll();
 setInterval(poll, 750);
 </script>
