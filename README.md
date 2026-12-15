@@ -79,11 +79,6 @@ Local tests used data from the ReXGradient-160K Data Repository, sourced from Gr
 - openrad-llama and openrad-inference (port 8000): llama.cpp CUDA server running medgemma-2-E4B-it-GGUF:Q4_K_M behind a FastAPI wrapper
 - openrad-postgres (port 5433): PostgreSQL 16 for Orthanc, Airflow, pipeline events, and audit logs
 
-## Contributors
-
-- [felipe-matsuoka123](https://github.com/felipe-matsuoka123)
-- Antigravity (Google DeepMind)
-
 ## Note and license
 
 Educational and research sandbox only. Not a medical device and not intended for clinical diagnosis or patient care.
